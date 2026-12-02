@@ -83,7 +83,12 @@ export const database = new Pool({
   ...postgresConnectionOptions(environment.DATABASE_URL),
   max: environment.DB_POOL_MAX ?? (environment.NODE_ENV === 'test' ? 5 : 20),
   idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 5_000,
+  // Hosted/serverless Postgres (Neon, Supabase, RDS proxy) can take several
+  // seconds to accept the first connection while it wakes up. A 5s ceiling made
+  // the very first request after a cold start fail with a 503 and a misleading
+  // "database unavailable" health report. Default to a cold-start-tolerant
+  // timeout and let DB_CONNECTION_TIMEOUT_MS override it per environment.
+  connectionTimeoutMillis: environment.DB_CONNECTION_TIMEOUT_MS,
   keepAlive: true,
   keepAliveInitialDelayMillis: 10_000,
   ssl: environment.NODE_ENV === 'production' ? { rejectUnauthorized: true } : undefined,

@@ -191,10 +191,16 @@ Set-Location 'C:\Users\HP\OneDrive\Desktop\JobSim AI'
 
 **Terminal 3 — Frontend (port 5173)**
 ```powershell
-Set-Location 'C:\Users\HP\OneDrive\Desktop\JobSim AI'
-.\node_modules\.bin\vite.cmd --host 0.0.0.0 --port 5173
+Set-Location 'C:\Users\HP\OneDrive\Desktop\JobSim AI\frontend'
+..\node_modules\.bin\vite.cmd --host 0.0.0.0 --port 5173
 # Confirm: "Local: http://localhost:5173/"
 ```
+
+> Run the frontend from the `frontend\` folder, not the repository root. Vite serves
+> `index.html` from its working directory; the repo root has none, so starting it there
+> answers `http://localhost:5173/` with **404 Not Found**. `frontend\vite.config.ts` now
+> pins the root to the `frontend\` folder as a safety net, but running from the correct
+> folder keeps `npm run dev` and the manual commands consistent.
 
 ---
 

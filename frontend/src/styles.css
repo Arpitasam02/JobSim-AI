@@ -951,3 +951,344 @@ body { font-size: 16px; }
 @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0.2); } 50% { box-shadow: 0 0 0 8px rgba(192,57,43,0); } }
 .voice-listening-indicator { display: inline-flex; align-items: center; gap: 7px; color: #c0392b; font-size: 12px; font-weight: 600; }
 .voice-pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c0392b; animation: micPulse 0.8s ease-in-out infinite; }
+
+/* ---------------------------------------------------------------------------
+   Role workspaces — Placement Officer, Mentor and Super Admin consoles.
+   Reuses the existing panel / metric-card / match-pill vocabulary so the new
+   consoles look native to the candidate and recruiter surfaces.
+   --------------------------------------------------------------------------- */
+
+.role-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 5px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e3e6df);
+  border-radius: 12px;
+}
+
+.role-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft, #5d665c);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.role-tab:hover { background: #f2f5f0; color: var(--ink, #20281f); }
+
+.role-tab-active {
+  background: #2d7251;
+  color: #fff;
+}
+
+.role-tab-active:hover { background: #2d7251; color: #fff; }
+
+.role-tab-count {
+  min-width: 19px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.role-tab-active .role-tab-count { background: rgba(255, 255, 255, 0.24); }
+
+.role-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.role-grid-mentor { align-items: start; }
+
+.role-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid #bfe0cd;
+  border-radius: 10px;
+  background: #eff8f2;
+  color: #215a40;
+  font-size: 13px;
+}
+
+.role-notice .text-link { margin-left: auto; }
+
+/* Progress bars used for readiness funnels and topic accuracy */
+
+.role-bar-list { display: grid; gap: 12px; }
+
+.role-bar-row { display: grid; gap: 6px; }
+
+.role-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.role-bar-meta span { color: var(--ink-soft, #5d665c); }
+.role-bar-meta strong { font-variant-numeric: tabular-nums; }
+
+.role-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #edf1eb;
+  overflow: hidden;
+}
+
+.role-bar-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #2d7251;
+  transition: width 240ms ease;
+}
+
+.role-bar-track > span.tone-critical { background: #c2624f; }
+.role-bar-track > span.tone-ok { background: #4b8f6b; }
+
+/* Tables */
+
+.role-table-wrap { overflow-x: auto; }
+
+.role-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.role-table th {
+  padding: 9px 12px;
+  text-align: left;
+  color: var(--ink-soft, #5d665c);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line, #e3e6df);
+  white-space: nowrap;
+}
+
+.role-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #f0f2ee;
+  vertical-align: middle;
+}
+
+.role-table tbody tr:last-child td { border-bottom: 0; }
+.role-table tbody tr:hover { background: #fafbf8; }
+
+.role-table code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f0f2ee;
+  font-size: 12px;
+}
+
+.role-muted { color: var(--ink-soft, #7c857b); font-size: 12px; }
+
+/* Forms */
+
+.role-form { display: grid; gap: 12px; }
+
+.role-form label,
+.role-weight-grid label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft, #5d665c);
+}
+
+.role-form input,
+.role-form select,
+.role-form textarea,
+.role-table select,
+.role-search input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line, #d9ded4);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink, #20281f);
+  font: inherit;
+  font-size: 13px;
+}
+
+.role-form input:focus,
+.role-form select:focus,
+.role-form textarea:focus,
+.role-table select:focus,
+.role-search input:focus {
+  outline: 2px solid #2d7251;
+  outline-offset: 1px;
+}
+
+.role-textarea { min-height: 96px; resize: vertical; font-family: inherit; }
+
+.role-form-inline { grid-template-columns: 1fr 1fr auto; align-items: end; }
+
+.role-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.role-weight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.role-search { display: flex; gap: 8px; align-items: center; }
+.role-search input { min-width: 220px; }
+
+.role-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-soft, #6b736a);
+  font-size: 12px;
+}
+
+.role-problems {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  border: 1px solid #eccfc7;
+  border-radius: 9px;
+  background: #fdf4f1;
+  color: #8a3f2c;
+  font-size: 12px;
+  display: grid;
+  gap: 4px;
+}
+
+/* Cards and lists */
+
+.role-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.role-card,
+.role-resume-card,
+.role-review {
+  padding: 14px;
+  border: 1px solid var(--line, #e3e6df);
+  border-radius: 11px;
+  background: #fff;
+  display: grid;
+  gap: 8px;
+}
+
+.role-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.role-card-top strong { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+
+.role-card-sub { margin: 0; color: var(--ink-soft, #6b736a); font-size: 12px; }
+
+.role-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.role-stats dt { color: var(--ink-soft, #808880); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+.role-stats dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; }
+
+.role-chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+.role-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #f2f5f0;
+  color: var(--ink-soft, #57614f);
+  font-size: 11.5px;
+}
+
+.role-chip strong { color: var(--ink, #20281f); }
+
+.role-select-list { display: grid; gap: 6px; }
+
+.role-select-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #fafbf8;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.role-select-row:hover { background: #f2f5f0; }
+.role-select-row-active { border-color: #2d7251; background: #eff8f2; }
+
+.role-select-copy { display: grid; gap: 2px; min-width: 0; }
+.role-select-copy strong { font-size: 13.5px; }
+.role-select-copy small { color: var(--ink-soft, #6b736a); font-size: 11.5px; }
+
+.role-subsection {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f2ee;
+  display: grid;
+  gap: 10px;
+}
+
+.role-issue-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; }
+
+.role-issue-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
+
+.role-severity {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.role-severity-critical { background: #fbe4de; color: #a2402a; }
+.role-severity-important { background: #fdf0d9; color: #8a6215; }
+.role-severity-nice_to_have { background: #eaf1f9; color: #3a5f86; }
+
+.match-pill.critical { background: #fbe4de; color: #a2402a; }
+.match-pill.neutral { background: #f0f2ee; color: #5d665c; }
+
+@media (max-width: 760px) {
+  .role-form-inline { grid-template-columns: 1fr; }
+  .role-search { width: 100%; }
+  .role-search input { min-width: 0; }
+}

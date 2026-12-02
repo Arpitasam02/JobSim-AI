@@ -1,4 +1,6 @@
-const CACHE_NAME = 'placeprep-shell-v1';
+// Bump this whenever the app shell changes so clients drop a stale cached shell
+// instead of serving an old (possibly broken) page from the service worker.
+const CACHE_NAME = 'placeprep-shell-v2';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

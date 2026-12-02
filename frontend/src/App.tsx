@@ -27,6 +27,10 @@ import AssessmentWorkspace from './assessments/AssessmentWorkspace';
 import InterviewWorkspace from './interviews/InterviewWorkspace';
 import { CandidateJobsWorkspace, RecruiterJobsWorkspace } from './jobs/JobWorkspaces';
 import StudyAssistant from './assistant/StudyAssistant';
+import OfficerWorkspace from './officer/OfficerWorkspace';
+import MentorWorkspace from './mentor/MentorWorkspace';
+import AdminWorkspace from './admin/AdminWorkspace';
+import RoleDashboard from './shared/RoleDashboard';
 
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
@@ -702,7 +706,19 @@ function App() {
       setSession({ accessToken, user });
     }} />;
   }
-  if (session.user.roles?.includes('recruiter')) {
+  // Role routing is explicit and ordered most-privileged first. A user may hold
+  // several roles; the console shown is the highest one they qualify for.
+  const roles = session.user.roles ?? [];
+  if (roles.includes('super_admin')) {
+    return <RoleDashboard roleLabel="Super Admin" user={session.user} onSignOut={() => { void signOut(); }}><AdminWorkspace accessToken={session.accessToken} /></RoleDashboard>;
+  }
+  if (roles.includes('placement_officer')) {
+    return <RoleDashboard roleLabel="Placement Officer" user={session.user} onSignOut={() => { void signOut(); }}><OfficerWorkspace accessToken={session.accessToken} /></RoleDashboard>;
+  }
+  if (roles.includes('mentor')) {
+    return <RoleDashboard roleLabel="Mentor" user={session.user} onSignOut={() => { void signOut(); }}><MentorWorkspace accessToken={session.accessToken} /></RoleDashboard>;
+  }
+  if (roles.includes('recruiter')) {
     return <RecruiterDashboard accessToken={session.accessToken} user={session.user} onSignOut={() => { void signOut(); }} />;
   }
   return <CandidateDashboard accessToken={session.accessToken} user={session.user} onSignOut={() => { void signOut(); }} />;

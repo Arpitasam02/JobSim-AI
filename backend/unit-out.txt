@@ -1,0 +1,35 @@
+﻿Redis configured: cache, rate-limit, and queue features are enabled.
+✔ 500 errors log sanitized diagnostics and return a generic client response (27.5544ms)
+✔ assessment scoring applies negative marks and ignores unanswered questions (3.1935ms)
+✔ assessment score is clamped to zero when negative marks exceed earned marks (0.373ms)
+✔ password policy requires length, mixed case, a digit, and a symbol (1.6427ms)
+✔ access token round-trips the subject until expiration (1.5671ms)
+✔ access token rejects a modified signature and a different secret (0.4944ms)
+✔ check-env reports configuration presence without revealing variable values (151.6107ms)
+✔ check-env identifies a shared primary and test database without printing either URL (105.4537ms)
+✔ interview evaluation uses quoted answer evidence and caps its rubric scores (4.0537ms)
+✔ missing answers receive low scores and do not claim evidence (0.4312ms)
+✔ job eligibility applies known CGPA, branch, and graduation-year constraints (1.528ms)
+✔ skill match score is case-insensitive, deduplicated, and finite (0.3915ms)
+✔ blind screening removes identity fields until an application is shortlisted (0.2652ms)
+✔ calculateProbability uses the configured weights and returns the expected score (2.2409ms)
+✔ calculateProbability handles missing components and lowers the confidence level (0.4989ms)
+✔ simulateProbability returns a positive delta when the scenario improves a score (0.7699ms)
+✔ createProbabilityConfig rejects weights that do not sum to 100 (0.8002ms)
+✔ buildProbabilityInputs scales interview scores and clamps components (3.0467ms)
+✔ buildProbabilityInputs drops non-finite and missing values (0.3992ms)
+✔ buildProbabilityInputs clamps converted interview scores (0.2365ms)
+✔ RBAC returns 401 when authentication is missing (1.6652ms)
+✔ RBAC returns 403 when authenticated user has the wrong role (0.3293ms)
+✔ RBAC continues for an allowed role (0.281ms)
+✔ resume analysis produces bounded scores and explainable role matches (3.4025ms)
+✔ critical contact and unreadable-file issues cap the verdict (0.7477ms)
+✔ suggested project edits explicitly warn users to verify accuracy (0.5084ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 782.358

@@ -6,6 +6,9 @@ import { app, createRoleUser, deleteUsers, pool, request, roleSlugs, withAuth } 
 const id = '00000000-0000-0000-0000-000000000000';
 const allRoles = roleSlugs;
 const candidate = ['candidate'];
+const officer = ['placement_officer'];
+const mentor = ['mentor'];
+const admin = ['super_admin'];
 const assessmentReaders = ['candidate', 'recruiter', 'placement_officer', 'super_admin'];
 const assessmentCreators = ['recruiter', 'placement_officer', 'super_admin'];
 const disposableEmails = [];
@@ -57,6 +60,47 @@ const protectedEndpoints = [
   { method: 'post', path: `/api/v1/interviews/${id}/answer`, roles: candidate, body: {}, allowed: [400] },
   { method: 'post', path: `/api/v1/interviews/${id}/finish`, roles: candidate, allowed: [404] },
   { method: 'get', path: `/api/v1/interviews/${id}/report`, roles: candidate, allowed: [404] },
+
+  // Placement officer workspace — candidates, recruiters and mentors are denied.
+  { method: 'get', path: '/api/v1/officer/institutions', roles: officer, allowed: [200] },
+  { method: 'get', path: '/api/v1/officer/dashboard', roles: officer, allowed: [200] },
+  { method: 'get', path: '/api/v1/officer/batches', roles: officer, allowed: [200] },
+  { method: 'post', path: '/api/v1/officer/batches', roles: officer, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/officer/students', roles: officer, allowed: [200] },
+  { method: 'post', path: '/api/v1/officer/students/import', roles: officer, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/officer/drives', roles: officer, allowed: [200] },
+  { method: 'post', path: '/api/v1/officer/drives', roles: officer, body: {}, allowed: [400] },
+  { method: 'patch', path: `/api/v1/officer/drives/${id}`, roles: officer, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/officer/assignments', roles: officer, allowed: [200] },
+  { method: 'post', path: '/api/v1/officer/assignments', roles: officer, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/officer/outcomes', roles: officer, allowed: [200] },
+  { method: 'post', path: '/api/v1/officer/outcomes', roles: officer, body: {}, allowed: [400] },
+
+  // Mentor workspace.
+  { method: 'get', path: '/api/v1/mentor/dashboard', roles: mentor, allowed: [200] },
+  { method: 'get', path: '/api/v1/mentor/mentees', roles: mentor, allowed: [200] },
+  { method: 'get', path: `/api/v1/mentor/mentees/${id}`, roles: mentor, allowed: [404] },
+  { method: 'post', path: `/api/v1/mentor/mentees/${id}/reviews`, roles: mentor, body: {}, allowed: [400] },
+  { method: 'post', path: `/api/v1/mentor/mentees/${id}/tasks`, roles: mentor, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/mentor/interviews', roles: mentor, allowed: [200] },
+  { method: 'post', path: `/api/v1/mentor/interviews/${id}/evaluation`, roles: mentor, body: {}, allowed: [400] },
+
+  // Super admin console.
+  { method: 'get', path: '/api/v1/admin/analytics', roles: admin, allowed: [200] },
+  { method: 'get', path: '/api/v1/admin/users', roles: admin, allowed: [200] },
+  { method: 'patch', path: `/api/v1/admin/users/${id}/role`, roles: admin, body: {}, allowed: [400] },
+  { method: 'patch', path: `/api/v1/admin/users/${id}/suspension`, roles: admin, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/admin/settings', roles: admin, allowed: [200] },
+  { method: 'put', path: '/api/v1/admin/settings', roles: admin, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/admin/roles', roles: admin, allowed: [200] },
+  { method: 'post', path: '/api/v1/admin/roles', roles: admin, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/admin/skills', roles: admin, allowed: [200] },
+  { method: 'get', path: '/api/v1/admin/questions', roles: admin, allowed: [200] },
+  { method: 'patch', path: `/api/v1/admin/questions/${id}/approval`, roles: admin, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/admin/institutions', roles: admin, allowed: [200] },
+  { method: 'patch', path: `/api/v1/admin/institutions/${id}/verification`, roles: admin, body: {}, allowed: [400] },
+  { method: 'patch', path: `/api/v1/admin/companies/${id}/verification`, roles: admin, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/admin/audit-logs', roles: admin, allowed: [200] },
 ];
 
 test('every protected endpoint enforces the role matrix for all five roles', async (t) => {
