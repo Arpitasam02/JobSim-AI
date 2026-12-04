@@ -12,6 +12,13 @@ PostgreSQL 16 (`postgresql-x64-16`, port 5432), API on `:4000`, web on `:5173`.
    `/candidate/login`, `/recruiter/login`, `/placement/login`, `/mentor/login`,
    and **`/admin/login`** for the platform admin (deliberately not a card on the
    page — use the *Admin* link in the footer).
+
+   On the **deployed** build the landing page shows **Sign in / Get started**
+   instead; that opens a dialog ("Who are you signing in as?") whose choices are
+   plain buttons, so the role URLs above are not visible anywhere in the UI. If
+   you only have a deployed link, type the role login URL directly:
+   `https://jobsim-ai.netlify.app/candidate/login`,
+   `/recruiter/login`, `/placement/login`, `/mentor/login`, `/admin/login`.
 2. On that login form → **Email address**, **Password**, optional *Keep me signed
    in on this device (30 days)*, then **Sign in**.
 3. You land in the console for your role, at that workspace's home URL

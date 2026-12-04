@@ -167,7 +167,8 @@ the mobile drawer: **120/120 checks passed** (`.qa/routing/verify-2026-12-04.txt
    (`docs/DEPLOYMENT.md`). Replace `https://api.example.com` everywhere.
 2. **Production env on the API**: `CLAMAV_HOST` (uploads throw without it),
    `NODE_ENV=production`, real `JWT_ACCESS_SECRET`, `FRONTEND_URL` = the Netlify URL,
-   `API_PORT=$PORT`.
+   `API_PORT=10000` (a literal: Render's env-var editor does not expand `$PORT`,
+   and 10000 is Render's default web-service port).
 3. **Mail adapter** for verification / password reset / invitations.
 4. **Persistent file storage** for resumes (local disk is wiped on redeploy).
 5. **Test suites** against `placeprep_test`, including regression tests for the
