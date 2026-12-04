@@ -2,7 +2,7 @@ import { GraduationCap } from 'lucide-react';
 import type { SessionUser } from '../auth/AuthPage';
 
 /**
- * Shared frame for the Placement Officer, Mentor and Super Admin workspaces.
+ * Shared frame for the Placement Team, Mentor and Super Admin workspaces.
  *
  * Kept deliberately thin: these three roles have a single console rather than
  * the candidate's multi-section navigation, so the frame only provides the

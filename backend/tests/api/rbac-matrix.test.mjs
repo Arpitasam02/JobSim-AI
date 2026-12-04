@@ -6,11 +6,11 @@ import { app, createRoleUser, deleteUsers, pool, request, roleSlugs, withAuth } 
 const id = '00000000-0000-0000-0000-000000000000';
 const allRoles = roleSlugs;
 const candidate = ['candidate'];
-const officer = ['placement_officer'];
+const placement = ['placement_team'];
 const mentor = ['mentor'];
 const admin = ['super_admin'];
-const assessmentReaders = ['candidate', 'recruiter', 'placement_officer', 'super_admin'];
-const assessmentCreators = ['recruiter', 'placement_officer', 'super_admin'];
+const assessmentReaders = ['candidate', 'recruiter', 'placement_team', 'super_admin'];
+const assessmentCreators = ['recruiter', 'placement_team', 'super_admin'];
 const disposableEmails = [];
 
 const protectedEndpoints = [
@@ -61,20 +61,20 @@ const protectedEndpoints = [
   { method: 'post', path: `/api/v1/interviews/${id}/finish`, roles: candidate, allowed: [404] },
   { method: 'get', path: `/api/v1/interviews/${id}/report`, roles: candidate, allowed: [404] },
 
-  // Placement officer workspace — candidates, recruiters and mentors are denied.
-  { method: 'get', path: '/api/v1/officer/institutions', roles: officer, allowed: [200] },
-  { method: 'get', path: '/api/v1/officer/dashboard', roles: officer, allowed: [200] },
-  { method: 'get', path: '/api/v1/officer/batches', roles: officer, allowed: [200] },
-  { method: 'post', path: '/api/v1/officer/batches', roles: officer, body: {}, allowed: [400] },
-  { method: 'get', path: '/api/v1/officer/students', roles: officer, allowed: [200] },
-  { method: 'post', path: '/api/v1/officer/students/import', roles: officer, body: {}, allowed: [400] },
-  { method: 'get', path: '/api/v1/officer/drives', roles: officer, allowed: [200] },
-  { method: 'post', path: '/api/v1/officer/drives', roles: officer, body: {}, allowed: [400] },
-  { method: 'patch', path: `/api/v1/officer/drives/${id}`, roles: officer, body: {}, allowed: [400] },
-  { method: 'get', path: '/api/v1/officer/assignments', roles: officer, allowed: [200] },
-  { method: 'post', path: '/api/v1/officer/assignments', roles: officer, body: {}, allowed: [400] },
-  { method: 'get', path: '/api/v1/officer/outcomes', roles: officer, allowed: [200] },
-  { method: 'post', path: '/api/v1/officer/outcomes', roles: officer, body: {}, allowed: [400] },
+  // Placement team workspace — candidates, recruiters and mentors are denied.
+  { method: 'get', path: '/api/v1/placement/institutions', roles: placement, allowed: [200] },
+  { method: 'get', path: '/api/v1/placement/dashboard', roles: placement, allowed: [200] },
+  { method: 'get', path: '/api/v1/placement/batches', roles: placement, allowed: [200] },
+  { method: 'post', path: '/api/v1/placement/batches', roles: placement, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/placement/students', roles: placement, allowed: [200] },
+  { method: 'post', path: '/api/v1/placement/students/import', roles: placement, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/placement/drives', roles: placement, allowed: [200] },
+  { method: 'post', path: '/api/v1/placement/drives', roles: placement, body: {}, allowed: [400] },
+  { method: 'patch', path: `/api/v1/placement/drives/${id}`, roles: placement, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/placement/assignments', roles: placement, allowed: [200] },
+  { method: 'post', path: '/api/v1/placement/assignments', roles: placement, body: {}, allowed: [400] },
+  { method: 'get', path: '/api/v1/placement/outcomes', roles: placement, allowed: [200] },
+  { method: 'post', path: '/api/v1/placement/outcomes', roles: placement, body: {}, allowed: [400] },
 
   // Mentor workspace.
   { method: 'get', path: '/api/v1/mentor/dashboard', roles: mentor, allowed: [200] },

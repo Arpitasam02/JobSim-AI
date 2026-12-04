@@ -24,7 +24,7 @@ const subScoreLabels: Record<string, string> = {
   consistencyCredibility: 'Consistency and credibility',
 };
 
-type ResumeWorkspaceProps = { accessToken: string };
+type ResumeWorkspaceProps = { accessToken: string; onEngagement?: (payload: unknown) => void };
 
 export default function ResumeWorkspace({ accessToken }: ResumeWorkspaceProps) {
   const [roles, setRoles] = useState<Role[]>([]);

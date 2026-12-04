@@ -1,0 +1,35 @@
+﻿NAV  http://127.0.0.1:5173/candidate/resume
+CON  debug: [vite] connecting...
+CON  debug: [vite] connected.
+CON  info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+NAV  http://127.0.0.1:5173/candidate/resume
+NAV  http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume
+NAV  http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume
+--- after deep link: http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume
+t+125ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+250ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+375ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+500ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+625ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+750ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+875ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1000ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1125ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1250ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1375ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1500ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1625ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1750ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+1875ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+2000ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+2125ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+2250ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+t+2375ms http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume  search=?next=%2Fcandidate%2Fresume hist=2
+NAV  http://127.0.0.1:5173/candidate/resume
+NAV  http://127.0.0.1:5173/candidate/resume
+NAV  http://127.0.0.1:5173/candidate/resume
+t+2500ms http://127.0.0.1:5173/candidate/resume  search= hist=2
+t+2625ms http://127.0.0.1:5173/candidate/resume  search= hist=2
+t+2750ms http://127.0.0.1:5173/candidate/resume  search= hist=2
+t+2875ms http://127.0.0.1:5173/candidate/resume  search= hist=2
+t+3000ms http://127.0.0.1:5173/candidate/resume  search= hist=2

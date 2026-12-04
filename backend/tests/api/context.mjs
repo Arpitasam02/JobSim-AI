@@ -10,7 +10,7 @@ const { createApp } = await import('../../dist/app.js');
 export const app = createApp(pool, accessSecret);
 export const request = supertest;
 
-export const roleSlugs = ['candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'];
+export const roleSlugs = ['candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'];
 
 const transientNetworkCodes = new Set(['ENOTFOUND', 'ETIMEDOUT', 'ECONNRESET']);
 const retryDelays = [100, 250, 500];

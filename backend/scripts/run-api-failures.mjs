@@ -15,7 +15,7 @@ if (build.error || build.status !== 0) {
   process.exit(1);
 }
 
-const pattern = 'PUT /api/v1/auth/me as candidate|GET /api/v1/tests as (candidate|recruiter|placement_officer|super_admin)|GET /api/v1/auth/me/export as candidate';
+const pattern = 'PUT /api/v1/auth/me as candidate|GET /api/v1/tests as (candidate|recruiter|placement_team|super_admin)|GET /api/v1/auth/me/export as candidate';
 const result = spawnSync(process.execPath, [
   '--test',
   `--test-name-pattern=${pattern}`,

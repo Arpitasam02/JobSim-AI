@@ -1,0 +1,25 @@
+﻿PASS  landing lists 5 workspaces — Candidate, Recruiter, Placement team, Mentor, Platform admin
+PASS  each card links to its own role login — /candidate/login, /recruiter/login, /placement/login, /mentor/login, /admin/login
+PASS  landing exposes /register for candidate sign-up — Create account | Create a candidate account | New here? Create an account | New here? Create an account
+PASS  no /…/overview aliases on the landing page
+PASS  /register opens the candidate sign-up form — http://127.0.0.1:5173/candidate/login?mode=register — Make room for what’s next
+PASS  candidate: signed-out deep link -> login?next= — http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume
+FAIL  candidate: sign-in returns to the guarded page — http://127.0.0.1:5173/candidate
+PASS  candidate: /candidate renders (/Good (morning|afternoon|evening)|Today|progress/i) — url=http://127.0.0.1:5173/candidate h1=Overview active=/candidate
+PASS  candidate: /candidate/resume renders (/resume/i) — url=http://127.0.0.1:5173/candidate/resume h1=My resume active=/candidate/resume
+PASS  candidate: /candidate/roles renders (/role/i) — url=http://127.0.0.1:5173/candidate/roles h1=Role matches active=/candidate/roles
+PASS  candidate: /candidate/roadmap renders (/roadmap/i) — url=http://127.0.0.1:5173/candidate/roadmap h1=Skill roadmap active=/candidate/roadmap
+PASS  candidate: /candidate/tests renders (/test/i) — url=http://127.0.0.1:5173/candidate/tests h1=Mock tests active=/candidate/tests
+PASS  candidate: /candidate/interviews renders (/interview/i) — url=http://127.0.0.1:5173/candidate/interviews h1=Mock interviews active=/candidate/interviews
+PASS  candidate: /candidate/jobs renders (/Explore jobs/i) — url=http://127.0.0.1:5173/candidate/jobs h1=Explore jobs active=/candidate/jobs
+PASS  candidate: /candidate/probability renders (/outlook|probability/i) — url=http://127.0.0.1:5173/candidate/probability h1=Placement probability active=/candidate/probability
+PASS  candidate: sidebar NavLink updates the URL to /candidate/jobs — http://127.0.0.1:5173/candidate/jobs
+PASS  candidate: back -> /candidate, forward -> /candidate/jobs — back=http://127.0.0.1:5173/candidate forward=http://127.0.0.1:5173/candidate/jobs
+PASS  candidate: refresh keeps /candidate/jobs — url=http://127.0.0.1:5173/candidate/jobs h1=Explore jobs
+PASS  candidate: /…/overview is gone (404 page shown) — http://127.0.0.1:5173/candidate/overview — This page does not exist
+PASS  candidate: unknown in-space path shows the 404 page — url=http://127.0.0.1:5173/candidate/no-such-screen — This page does not exist
+PASS  candidate: 404 page in-space leads back (sidebar keeps /candidate) — /candidate,/candidate,/candidate/resume,/candidate/roles,/candidate/roadmap,/candidate/tests,/candidate/interviews,/candidate/jobs,/candidate/probability
+FAIL  candidate: /recruiter is refused (not their space) — url=http://127.0.0.1:5173/recruiter — That page lives in the Recruiter workspace
+PASS  candidate: refused /recruiter links back to /candidate — /candidate
+FAIL  candidate: /placement is refused (not their space) — url=http://127.0.0.1:5173/placement — That page lives in the Placement team workspace
+PASS  candidate: refused /placement links back to /candidate — /candidate

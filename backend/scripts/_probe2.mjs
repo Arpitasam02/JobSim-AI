@@ -1,11 +1,11 @@
-import { fileURLToPath } from "node:url";
+﻿import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import pg from "pg";
 import { postgresConnectionOptions } from "../src/postgres-connection.mjs";
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 const c = new pg.Client(postgresConnectionOptions(process.env.DATABASE_URL));
 await c.connect();
-const scoped = (await c.query("SELECT institution_id FROM institution_officers LIMIT 1")).rows.map(r=>r.institution_id);
+const scoped = (await c.query("SELECT institution_id FROM placement_institutions LIMIT 1")).rows.map(r=>r.institution_id);
 try {
   const r = await c.query(`SELECT count(DISTINCT cp.user_id)::int AS students,
      count(DISTINCT cp.batch_id)::int AS batches,

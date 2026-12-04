@@ -1,0 +1,29 @@
+﻿PASS  landing lists 5 workspaces — Candidate, Recruiter, Placement team, Mentor, Platform admin
+PASS  each card links to its own role login — /candidate/login, /recruiter/login, /placement/login, /mentor/login, /admin/login
+PASS  landing exposes /register for candidate sign-up — Create account | Create a candidate account | New here? Create an account | New here? Create an account
+PASS  no /…/overview aliases on the landing page
+PASS  /register opens the candidate sign-up form — http://127.0.0.1:5173/candidate/login?mode=register — Make room for what’s next
+PASS  candidate: signed-out deep link -> login?next= — http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume
+FAIL  candidate: sign-in lands in the requested page — http://127.0.0.1:5173/candidate
+node : node:internal/modules/run_main:123
+At line:1 char:107
++ ... System.Text.Encoding]::UTF8; node .qa/routing/verify.mjs 2>&1 | Out-F ...
++                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:123:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:5173/candidate", waiting until "networkidle"[22m
+
+    at C:\Users\Prudhvi\Desktop\Mine\Others\Bronzie Workspace\Project\.qa\routing\verify.mjs:104:16 {
+  log: [
+    '  - navigating to "http://127.0.0.1:5173/candidate", waiting until "networkidle"'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.18.0

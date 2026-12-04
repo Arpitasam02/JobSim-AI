@@ -1,0 +1,14 @@
+﻿200 POST /api/v1/auth/login :: {"accessToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0YjAxOWM2Ni1iOGYxLTQ5YTAtYTJlMi05NGZmZTUxZGRkM2YiLCJpc3MiOiJwbGFjZXByZXAtYXBpIiwiaWF0IjoxNzk2MzM
+200 GET /api/v1/auth/me :: {"id":"4b019c66-b8f1-49a0-a2e2-94ffe51ddd3f","email":"recruiter.1@example.test","name":"Recruiter 1","email_verified_at":"2026-12-03T18:25:52.502Z","created_at"
+CONSOLE Failed to load resource: the server responded with a status of 404 (Not Found)
+CONSOLE Failed to load resource: the server responded with a status of 404 (Not Found)
+404 GET /api/v1/recruiter/overview :: {"code":"NOT_FOUND","message":"The requested endpoint does not exist.","details":null,"requestId":"3a00c6bc-b1ce-47d7-a177-d9ed468c6dfb"}
+404 GET /api/v1/recruiter/overview :: {"code":"NOT_FOUND","message":"The requested endpoint does not exist.","details":null,"requestId":"9e29954d-975b-4db7-b174-5af6210c5acd"}
+200 GET /api/v1/recruiter/companies :: {"companies":[{"id":"a382d054-d2cf-4993-98b5-a0ec28c3dc90","name":"Accenture","member_role":"admin"},{"id":"7b3d4948-337a-4371-abd6-b9bc169b9098","name":"Infosy
+200 GET /api/v1/recruiter/companies :: {"companies":[{"id":"a382d054-d2cf-4993-98b5-a0ec28c3dc90","name":"Accenture","member_role":"admin"},{"id":"7b3d4948-337a-4371-abd6-b9bc169b9098","name":"Infosy
+200 GET /api/v1/roles :: {"roles":[{"id":"66865a9d-2a72-48a4-b18d-f8f4b0e87c34","slug":"accountant","name":"Accountant","description":"Maintain accurate books and compliant reporting.",
+200 GET /api/v1/recruiter/jobs :: {"jobs":[{"id":"01da4311-5103-43eb-a9db-6ae5e5a3117c","company_id":"28182eb0-a5bc-4b44-8627-5b2156263020","role_id":"b7b3af03-5812-4655-8204-21095ba154f8","titl
+200 GET /api/v1/roles :: {"roles":[{"id":"66865a9d-2a72-48a4-b18d-f8f4b0e87c34","slug":"accountant","name":"Accountant","description":"Maintain accurate books and compliant reporting.",
+200 GET /api/v1/recruiter/jobs :: {"jobs":[{"id":"01da4311-5103-43eb-a9db-6ae5e5a3117c","company_id":"28182eb0-a5bc-4b44-8627-5b2156263020","role_id":"b7b3af03-5812-4655-8204-21095ba154f8","titl
+--- recruit home url: http://127.0.0.1:5173/recruiter
+--- analytics body: Analytics unavailableThe pipeline totals could not be loaded right now. Retry in a moment.

@@ -1,0 +1,120 @@
+PASS  landing lists 5 workspaces — Candidate, Recruiter, Placement team, Mentor, Platform admin
+PASS  each card links to its own role login — /candidate/login, /recruiter/login, /placement/login, /mentor/login, /admin/login
+PASS  landing exposes /register for candidate sign-up — Create account | Create a candidate account | New here? Create an account | New here? Create an account
+PASS  no /…/overview aliases on the landing page
+PASS  /register opens the candidate sign-up form — http://127.0.0.1:5173/candidate/login?mode=register — Make room for what’s next
+PASS  candidate: sign-in (plain login page) lands on /candidate — http://127.0.0.1:5173/candidate
+PASS  candidate: /candidate renders (/Good (morning|afternoon|evening)|Today|progress/i) — url=http://127.0.0.1:5173/candidate h1=Overview active=/candidate
+PASS  candidate: /candidate/resume renders (/resume/i) — url=http://127.0.0.1:5173/candidate/resume h1=My resume active=/candidate/resume
+PASS  candidate: /candidate/roles renders (/role/i) — url=http://127.0.0.1:5173/candidate/roles h1=Role matches active=/candidate/roles
+PASS  candidate: /candidate/roadmap renders (/roadmap/i) — url=http://127.0.0.1:5173/candidate/roadmap h1=Skill roadmap active=/candidate/roadmap
+PASS  candidate: /candidate/tests renders (/test/i) — url=http://127.0.0.1:5173/candidate/tests h1=Mock tests active=/candidate/tests
+PASS  candidate: /candidate/interviews renders (/interview/i) — url=http://127.0.0.1:5173/candidate/interviews h1=Mock interviews active=/candidate/interviews
+PASS  candidate: /candidate/jobs renders (/Explore jobs/i) — url=http://127.0.0.1:5173/candidate/jobs h1=Explore jobs active=/candidate/jobs
+PASS  candidate: /candidate/probability renders (/outlook|probability/i) — url=http://127.0.0.1:5173/candidate/probability h1=Placement probability active=/candidate/probability
+PASS  candidate: sidebar NavLink updates the URL to /candidate/jobs — http://127.0.0.1:5173/candidate/jobs
+PASS  candidate: back -> /candidate, forward -> /candidate/jobs — back=http://127.0.0.1:5173/candidate forward=http://127.0.0.1:5173/candidate/jobs
+PASS  candidate: refresh keeps /candidate/jobs — url=http://127.0.0.1:5173/candidate/jobs h1=Explore jobs
+PASS  candidate: /…/overview is gone (404 page shown) — http://127.0.0.1:5173/candidate/overview — This page does not exist
+PASS  candidate: unknown in-space path shows the 404 page — url=http://127.0.0.1:5173/candidate/no-such-screen — This page does not exist
+PASS  candidate: 404 page in-space leads back (sidebar keeps /candidate) — /candidate,/candidate,/candidate/resume,/candidate/roles,/candidate/roadmap,/candidate/tests,/candidate/interviews,/candidate/jobs,/candidate/probability
+PASS  candidate: /recruiter is refused (not their space) — url=http://127.0.0.1:5173/recruiter — That page lives in the Recruiter workspace
+PASS  candidate: refused /recruiter links back to /candidate — /candidate
+PASS  candidate: /placement is refused (not their space) — url=http://127.0.0.1:5173/placement — That page lives in the Placement team workspace
+PASS  candidate: refused /placement links back to /candidate — /candidate
+PASS  candidate: /mentor is refused (not their space) — url=http://127.0.0.1:5173/mentor — That page lives in the Mentor workspace
+PASS  candidate: refused /mentor links back to /candidate — /candidate
+PASS  candidate: /admin is refused (not their space) — url=http://127.0.0.1:5173/admin — That page lives in the Platform admin workspace
+PASS  candidate: refused /admin links back to /candidate — /candidate
+PASS  recruiter: sign-in (plain login page) lands on /recruiter — http://127.0.0.1:5173/recruiter
+PASS  recruiter: /recruiter renders (/Open roles|Pipeline/i) — url=http://127.0.0.1:5173/recruiter h1=Overview active=/recruiter
+PASS  recruiter: /recruiter/jobs renders (/Your job postings|No jobs/i) — url=http://127.0.0.1:5173/recruiter/jobs h1=My jobs active=/recruiter/jobs
+PASS  recruiter: /recruiter/jobs/new renders (/Post a new job|No company/i) — url=http://127.0.0.1:5173/recruiter/jobs/new h1=My jobs active=/recruiter/jobs,/recruiter/jobs/new
+PASS  recruiter: /recruiter/applicants renders (/Applicant pipeline/i) — url=http://127.0.0.1:5173/recruiter/applicants h1=Applicants active=/recruiter/applicants
+PASS  recruiter: /recruiter/analytics renders (/Stage distribution|Conversion/i) — url=http://127.0.0.1:5173/recruiter/analytics h1=Analytics active=/recruiter/analytics
+PASS  recruiter: /recruiter/companies renders (/Your companies/i) — url=http://127.0.0.1:5173/recruiter/companies h1=Companies active=/recruiter/companies
+PASS  recruiter: sidebar NavLink updates the URL to /recruiter/analytics — http://127.0.0.1:5173/recruiter/analytics
+PASS  recruiter: back -> /recruiter, forward -> /recruiter/analytics — back=http://127.0.0.1:5173/recruiter forward=http://127.0.0.1:5173/recruiter/analytics
+PASS  recruiter: refresh keeps /recruiter/analytics — url=http://127.0.0.1:5173/recruiter/analytics h1=Analytics
+PASS  recruiter: /…/overview is gone (404 page shown) — http://127.0.0.1:5173/recruiter/overview — This page does not exist
+PASS  recruiter: unknown in-space path shows the 404 page — url=http://127.0.0.1:5173/recruiter/no-such-screen — This page does not exist
+PASS  recruiter: 404 page in-space leads back (sidebar keeps /recruiter) — /recruiter,/recruiter,/recruiter/jobs,/recruiter/jobs/new,/recruiter/applicants,/recruiter/analytics,/recruiter/companies
+PASS  recruiter: /candidate is refused (not their space) — url=http://127.0.0.1:5173/candidate — That page lives in the Candidate workspace
+PASS  recruiter: refused /candidate links back to /recruiter — /recruiter
+PASS  recruiter: /placement is refused (not their space) — url=http://127.0.0.1:5173/placement — That page lives in the Placement team workspace
+PASS  recruiter: refused /placement links back to /recruiter — /recruiter
+PASS  recruiter: /mentor is refused (not their space) — url=http://127.0.0.1:5173/mentor — That page lives in the Mentor workspace
+PASS  recruiter: refused /mentor links back to /recruiter — /recruiter
+PASS  recruiter: /admin is refused (not their space) — url=http://127.0.0.1:5173/admin — That page lives in the Platform admin workspace
+PASS  recruiter: refused /admin links back to /recruiter — /recruiter
+PASS  placement: sign-in (plain login page) lands on /placement — http://127.0.0.1:5173/placement
+PASS  placement: /placement renders (/Students|Resume readiness/i) — url=http://127.0.0.1:5173/placement h1=Overview active=/placement
+PASS  placement: /placement/students renders (/Student roster/i) — url=http://127.0.0.1:5173/placement/students h1=Students active=/placement/students
+PASS  placement: /placement/batches renders (/Create a batch/i) — url=http://127.0.0.1:5173/placement/batches h1=Batches active=/placement/batches
+PASS  placement: /placement/drives renders (/Drive schedule/i) — url=http://127.0.0.1:5173/placement/drives h1=Placement drives active=/placement/drives
+PASS  placement: /placement/assignments renders (/Assigned tests/i) — url=http://127.0.0.1:5173/placement/assignments h1=Assigned tests active=/placement/assignments
+PASS  placement: /placement/outcomes renders (/Placement outcomes/i) — url=http://127.0.0.1:5173/placement/outcomes h1=Outcomes active=/placement/outcomes
+PASS  placement: sidebar NavLink updates the URL to /placement/outcomes — http://127.0.0.1:5173/placement/outcomes
+PASS  placement: back -> /placement, forward -> /placement/outcomes — back=http://127.0.0.1:5173/placement forward=http://127.0.0.1:5173/placement/outcomes
+PASS  placement: refresh keeps /placement/outcomes — url=http://127.0.0.1:5173/placement/outcomes h1=Outcomes
+PASS  placement: /…/overview is gone (404 page shown) — http://127.0.0.1:5173/placement/overview — This page does not exist
+PASS  placement: unknown in-space path shows the 404 page — url=http://127.0.0.1:5173/placement/no-such-screen — This page does not exist
+PASS  placement: 404 page in-space leads back (sidebar keeps /placement) — /placement,/placement,/placement/students,/placement/batches,/placement/drives,/placement/assignments,/placement/outcomes
+PASS  placement: /candidate is refused (not their space) — url=http://127.0.0.1:5173/candidate — That page lives in the Candidate workspace
+PASS  placement: refused /candidate links back to /placement — /placement
+PASS  placement: /recruiter is refused (not their space) — url=http://127.0.0.1:5173/recruiter — That page lives in the Recruiter workspace
+PASS  placement: refused /recruiter links back to /placement — /placement
+PASS  placement: /mentor is refused (not their space) — url=http://127.0.0.1:5173/mentor — That page lives in the Mentor workspace
+PASS  placement: refused /mentor links back to /placement — /placement
+PASS  placement: /admin is refused (not their space) — url=http://127.0.0.1:5173/admin — That page lives in the Platform admin workspace
+PASS  placement: refused /admin links back to /placement — /placement
+PASS  mentor: sign-in (plain login page) lands on /mentor — http://127.0.0.1:5173/mentor
+PASS  mentor: /mentor renders (/Roster|Active mentees/i) — url=http://127.0.0.1:5173/mentor h1=Overview active=/mentor
+PASS  mentor: /mentor/mentees renders (/Choose a mentee/i) — url=http://127.0.0.1:5173/mentor/mentees h1=My mentees active=/mentor/mentees
+PASS  mentor: /mentor/reviews renders (/Awaiting review/i) — url=http://127.0.0.1:5173/mentor/reviews h1=Review queue active=/mentor/reviews
+PASS  mentor: /mentor/feedback renders (/Feedback thread/i) — url=http://127.0.0.1:5173/mentor/feedback h1=Feedback active=/mentor/feedback
+PASS  mentor: sidebar NavLink updates the URL to /mentor/reviews — http://127.0.0.1:5173/mentor/reviews
+PASS  mentor: back -> /mentor, forward -> /mentor/reviews — back=http://127.0.0.1:5173/mentor forward=http://127.0.0.1:5173/mentor/reviews
+PASS  mentor: refresh keeps /mentor/reviews — url=http://127.0.0.1:5173/mentor/reviews h1=Review queue
+PASS  mentor: /…/overview is gone (404 page shown) — http://127.0.0.1:5173/mentor/overview — This page does not exist
+PASS  mentor: unknown in-space path shows the 404 page — url=http://127.0.0.1:5173/mentor/no-such-screen — This page does not exist
+PASS  mentor: 404 page in-space leads back (sidebar keeps /mentor) — /mentor,/mentor,/mentor/mentees,/mentor/reviews,/mentor/feedback
+PASS  mentor: /candidate is refused (not their space) — url=http://127.0.0.1:5173/candidate — That page lives in the Candidate workspace
+PASS  mentor: refused /candidate links back to /mentor — /mentor
+PASS  mentor: /recruiter is refused (not their space) — url=http://127.0.0.1:5173/recruiter — That page lives in the Recruiter workspace
+PASS  mentor: refused /recruiter links back to /mentor — /mentor
+PASS  mentor: /placement is refused (not their space) — url=http://127.0.0.1:5173/placement — That page lives in the Placement team workspace
+PASS  mentor: refused /placement links back to /mentor — /mentor
+PASS  mentor: /admin is refused (not their space) — url=http://127.0.0.1:5173/admin — That page lives in the Platform admin workspace
+PASS  mentor: refused /admin links back to /mentor — /mentor
+PASS  admin: sign-in (plain login page) lands on /admin — http://127.0.0.1:5173/admin
+PASS  admin: /admin renders (/System status/i) — url=http://127.0.0.1:5173/admin h1=Overview active=/admin
+PASS  admin: /admin/users renders (/User directory/i) — url=http://127.0.0.1:5173/admin/users h1=User directory active=/admin/users
+PASS  admin: /admin/announcements renders (/Publish an announcement/i) — url=http://127.0.0.1:5173/admin/announcements h1=Announcements active=/admin/announcements
+PASS  admin: /admin/skills renders (/Add a skill/i) — url=http://127.0.0.1:5173/admin/skills h1=Skill catalogue active=/admin/skills
+PASS  admin: /admin/audit renders (/Audit log/i) — url=http://127.0.0.1:5173/admin/audit h1=Audit log active=/admin/audit
+PASS  admin: /admin/health renders (/System health/i) — url=http://127.0.0.1:5173/admin/health h1=System health active=/admin/health
+PASS  admin: sidebar NavLink updates the URL to /admin/users — http://127.0.0.1:5173/admin/users
+PASS  admin: back -> /admin, forward -> /admin/users — back=http://127.0.0.1:5173/admin forward=http://127.0.0.1:5173/admin/users
+PASS  admin: refresh keeps /admin/users — url=http://127.0.0.1:5173/admin/users h1=User directory
+PASS  admin: /…/overview is gone (404 page shown) — http://127.0.0.1:5173/admin/overview — This page does not exist
+PASS  admin: unknown in-space path shows the 404 page — url=http://127.0.0.1:5173/admin/no-such-screen — This page does not exist
+PASS  admin: 404 page in-space leads back (sidebar keeps /admin) — /admin,/admin,/admin/users,/admin/announcements,/admin/skills,/admin/audit,/admin/health
+PASS  admin: /candidate is refused (not their space) — url=http://127.0.0.1:5173/candidate — That page lives in the Candidate workspace
+PASS  admin: refused /candidate links back to /admin — /admin
+PASS  admin: /recruiter is refused (not their space) — url=http://127.0.0.1:5173/recruiter — That page lives in the Recruiter workspace
+PASS  admin: refused /recruiter links back to /admin — /admin
+PASS  admin: /placement is refused (not their space) — url=http://127.0.0.1:5173/placement — That page lives in the Placement team workspace
+PASS  admin: refused /placement links back to /admin — /admin
+PASS  admin: /mentor is refused (not their space) — url=http://127.0.0.1:5173/mentor — That page lives in the Mentor workspace
+PASS  admin: refused /mentor links back to /admin — /admin
+PASS  candidate: signed-out /candidate/resume -> /candidate/login?next= — http://127.0.0.1:5173/candidate/login?next=%2Fcandidate%2Fresume
+PASS  recruiter: signed-out /recruiter/jobs -> /recruiter/login?next= — http://127.0.0.1:5173/recruiter/login?next=%2Frecruiter%2Fjobs
+PASS  placement: signed-out /placement/students -> /placement/login?next= — http://127.0.0.1:5173/placement/login?next=%2Fplacement%2Fstudents
+PASS  mentor: signed-out /mentor/mentees -> /mentor/login?next= — http://127.0.0.1:5173/mentor/login?next=%2Fmentor%2Fmentees
+PASS  admin: signed-out /admin/users -> /admin/login?next= — http://127.0.0.1:5173/admin/login?next=%2Fadmin%2Fusers
+PASS  candidate: ?next=/candidate/resume is honoured after sign-in — http://127.0.0.1:5173/candidate/resume
+PASS  signed-out unknown path shows 404 linking to / — This page does not exist — / @ http://127.0.0.1:5173/totally/unknown
+PASS  crafted ?next=/admin is ignored — http://127.0.0.1:5173/candidate
+PASS  signed-in candidate at /admin/login is sent to their home — http://127.0.0.1:5173/candidate
+PASS  mobile drawer opens — x=0

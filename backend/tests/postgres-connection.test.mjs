@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertLocalTestDatabase, postgresConnectionOptions, testPostgresConnectionOptions } from '../src/postgres-connection.mjs';
+import {
+  assertLocalTestDatabase,
+  directEndpointUrl,
+  postgresConnectionOptions,
+  seedConnectionOptions,
+  testPostgresConnectionOptions,
+} from '../src/postgres-connection.mjs';
 
 test('PostgreSQL connection enables TLS for sslmode=require', () => {
   const options = postgresConnectionOptions('postgresql://user:pass@example.test/app?sslmode=require');
@@ -41,6 +47,31 @@ test('test database connection rejects equivalent URLs with different formatting
     () => testPostgresConnectionOptions(primaryUrl, testUrl),
     /DATABASE_URL_TEST must point to a separate database/,
   );
+});
+
+test('seed connects to the direct endpoint when DATABASE_URL is the Neon pooler', () => {
+  const pooled = 'postgresql://owner:pass@ep-falling-flower-be8rlaq8-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+  const options = seedConnectionOptions(pooled);
+  assert.equal(
+    new URL(options.connectionString).hostname,
+    'ep-falling-flower-be8rlaq8.c-9.us-east-2.aws.neon.tech',
+  );
+  assert.equal(new URL(options.connectionString).searchParams.get('sslmode'), 'require');
+  assert.equal(new URL(options.connectionString).searchParams.get('channel_binding'), 'require');
+  assert.deepEqual(options.ssl, { rejectUnauthorized: false });
+});
+
+test('seed leaves a direct or non-pooled URL untouched', () => {
+  const direct = 'postgresql://owner:pass@ep-falling-flower-be8rlaq8.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require';
+  assert.equal(directEndpointUrl(direct), direct);
+  assert.equal(seedConnectionOptions(direct).connectionString, direct);
+});
+
+// `-pooler.` is the marker Neon uses; a `${HOST}-pooler` suffix on a non-Neon
+// host is left alone because we cannot know its endpoint naming scheme.
+test('pooler suffix inside a label is not mistaken for a Neon pooler host', () => {
+  const url = 'postgresql://user:pass@db-pooler.example.test/app';
+  assert.equal(directEndpointUrl(url), url);
 });
 
 test('test database connection requires DATABASE_URL_TEST', () => {

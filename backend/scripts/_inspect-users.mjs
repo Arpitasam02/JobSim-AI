@@ -8,7 +8,7 @@ await client.connect();
 
 const seedEmails = await client.query(`
   SELECT email FROM users
-  WHERE email ~ '^(candidate|recruiter|placement_officer|mentor|super_admin)\\.[0-9]+@example\\.test$'
+  WHERE email ~ '^(candidate|recruiter|placement_team|mentor|super_admin)\\.[0-9]+@example\\.test$'
 `);
 console.log('canonical seed users:', seedEmails.rowCount);
 
@@ -16,7 +16,7 @@ const extra = await client.query(`
   SELECT u.email, u.created_at, string_agg(r.slug, ',') AS roles,
          (SELECT count(*) FROM candidate_profiles cp WHERE cp.user_id = u.id) AS profiles
   FROM users u LEFT JOIN user_roles ur ON ur.user_id = u.id LEFT JOIN roles r ON r.id = ur.role_id
-  WHERE u.email !~ '^(candidate|recruiter|placement_officer|mentor|super_admin)\\.[0-9]+@example\\.test$'
+  WHERE u.email !~ '^(candidate|recruiter|placement_team|mentor|super_admin)\\.[0-9]+@example\\.test$'
   GROUP BY u.id ORDER BY u.created_at
 `);
 for (const row of extra.rows) console.log('extra:', row.email, '|', row.roles, '| profiles', row.profiles, '|', row.created_at?.toISOString?.());

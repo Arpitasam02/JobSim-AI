@@ -1,0 +1,6 @@
+logins (all use PlacePrep-Dev-2026! ):
+candidate.1@example.test
+recruiter.1@example.test
+placement_team.1@example.test
+mentor.1@example.test
+super_admin.1@example.test

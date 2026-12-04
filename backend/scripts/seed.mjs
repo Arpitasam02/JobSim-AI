@@ -5,6 +5,7 @@ import pg from 'pg';
 import {
   assertLocalTestDatabase,
   postgresConnectionOptions,
+  seedConnectionOptions,
   testPostgresConnectionOptions,
 } from '../src/postgres-connection.mjs';
 import { analyzeResume } from '../src/resumes/analyzer.ts';
@@ -23,7 +24,7 @@ import { lockSeedWorkspace, unlockSeedWorkspace } from './seed-lock.mjs';
 // analyzer, interview evaluator and scorer the API uses. Seeded scores are
 // therefore identical to the scores a real submit would record.
 const CANDIDATES_PER_INSTITUTION = 10;
-const OFFICERS = 2;
+const PLACEMENT_USERS = 2;
 const MENTORS = 2;
 const RECRUITERS = 2;
 
@@ -69,7 +70,7 @@ const dbHost = (() => {
 const roleDefinitions = [
   { slug: 'candidate', name: 'Candidate' },
   { slug: 'recruiter', name: 'Recruiter' },
-  { slug: 'placement_officer', name: 'Placement Officer' },
+  { slug: 'placement_team', name: 'Placement Team' },
   { slug: 'mentor', name: 'Mentor' },
   { slug: 'super_admin', name: 'Super Admin' },
 ];
@@ -88,7 +89,7 @@ const permissionDefinitions = {
     assessments: ['create', 'read', 'update', 'delete'], questions: ['create', 'read', 'update'],
     interview_schedules: ['create', 'read', 'update', 'delete'], notifications: ['read', 'update'],
   },
-  placement_officer: {
+  placement_team: {
     profiles: ['create', 'read', 'update', 'delete'], institutions: ['read', 'update'], batches: ['create', 'read', 'update', 'delete'],
     resumes: ['read'], resume_analyses: ['read'], role_fit_results: ['read'], assessments: ['create', 'read', 'update'],
     assessment_assignments: ['create', 'read', 'update', 'delete'], interview_sessions: ['read'], jobs: ['read'], applications: ['read'],
@@ -142,7 +143,7 @@ const learningResources = [
 ];
 
 // Open job board. Each job points at a career role from `catalogRoles`, so the
-// candidate job list, the role-fit engine and the officer drives all agree.
+// candidate job list, the role-fit engine and the placement drives all agree.
 const jobSeedData = [
   { company: 'Northstar Software', roleSlug: 'software-engineer', title: 'Graduate Software Engineer', description: 'Entry-level software role focused on building and testing web services with a mentor-supported team.', skills: ['Programming', 'Data Structures', 'Git'], cgpa: 6.5, location: 'Bangalore, India', expLevel: 'freshers', packageMin: 600000, packageMax: 900000, rounds: ['Online Test', 'Technical Interview', 'HR Round'] },
   { company: 'Northstar Software', roleSlug: 'backend-developer', title: 'Backend Engineer (Node.js)', description: 'Design and build REST APIs, work with PostgreSQL and Redis, and own services end to end.', skills: ['Node.js', 'SQL', 'Programming'], cgpa: 6.5, location: 'Bangalore, India', expLevel: 'freshers', packageMin: 700000, packageMax: 1000000, rounds: ['DSA Round', 'System Design', 'HR'] },
@@ -243,7 +244,7 @@ for (let index = 1; index <= 20; index += 1) {
 async function seed() {
   const connection = useTestDatabase
     ? testPostgresConnectionOptions(process.env.DATABASE_URL, process.env.DATABASE_URL_TEST)
-    : postgresConnectionOptions(process.env.DATABASE_URL);
+    : seedConnectionOptions(process.env.DATABASE_URL);
   if (useTestDatabase) {
     const target = assertLocalTestDatabase(process.env.DATABASE_URL_TEST, process.env.ALLOW_REMOTE_TEST_DB === 'true');
     console.info('Test database target:', target);
@@ -258,7 +259,9 @@ async function seed() {
   await client.connect();
   // One seed at a time: a second seed (or the role harness) waits here instead
   // of reading a half-written workspace. A session-level advisory lock dies with
-  // the connection, so a dropped link can never leave the workspace locked.
+  // the connection, so a dropped link can never leave the workspace locked. A
+  // Neon transaction pooler drops session state on COMMIT, so seedConnectionOptions
+  // points the seed at the direct endpoint when DATABASE_URL is pooled.
   if (Boolean(process.env.SEED_SKIP_LOCK) !== true) await lockSeedWorkspace(client);
   await client.query('BEGIN');
 
@@ -336,7 +339,7 @@ async function seed() {
   // because the QA scripts and docs sign in with them.
   for (const role of roleDefinitions) {
     const count = role.slug === 'candidate' ? CANDIDATES_PER_INSTITUTION
-      : role.slug === 'placement_officer' ? OFFICERS
+      : role.slug === 'placement_team' ? PLACEMENT_USERS
         : role.slug === 'mentor' ? MENTORS
           : role.slug === 'recruiter' ? RECRUITERS
             : 2;
@@ -484,15 +487,15 @@ async function seed() {
   }
 
   // ---------------------------------------------------------------------
-  // Role workspace data: officer scope, mentor assignments, drives, settings.
+  // Role workspace data: placement scope, mentor assignments, drives, settings.
   // ---------------------------------------------------------------------
 
-  // Every placement officer administers the demo institution so the console is
+  // Every placement team member administers the demo institution so the console is
   // populated on first sign-in.
-  for (let index = 1; index <= OFFICERS; index += 1) {
+  for (let index = 1; index <= PLACEMENT_USERS; index += 1) {
     await client.query(
-      `INSERT INTO institution_officers (user_id, institution_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-      [seedUsers.get(`placement_officer:${index}`), institutionId],
+      `INSERT INTO placement_institutions (user_id, institution_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+      [seedUsers.get(`placement_team:${index}`), institutionId],
     );
   }
 
@@ -515,7 +518,7 @@ async function seed() {
       `INSERT INTO mentor_assignments (mentor_id, candidate_id, assigned_by, focus, status)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (mentor_id, candidate_id) DO UPDATE SET focus = EXCLUDED.focus, status = EXCLUDED.status`,
-      [seedUsers.get(`mentor:${mentorIndex}`), candidateId, seedUsers.get('placement_officer:1'),
+      [seedUsers.get(`mentor:${mentorIndex}`), candidateId, seedUsers.get('placement_team:1'),
         offset % 3 === 0 ? 'Interview confidence and structure' : 'Resume and role-fit readiness',
         offset % 9 === 8 ? 'archived' : 'active'],
     );
@@ -691,7 +694,7 @@ async function seed() {
         `INSERT INTO assessment_assignments (assessment_id, candidate_id, assigned_by, due_at, created_at)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (assessment_id, candidate_id) DO UPDATE SET due_at = EXCLUDED.due_at`,
-        [coreAssessmentId, candidateId, seedUsers.get('placement_officer:1'),
+        [coreAssessmentId, candidateId, seedUsers.get('placement_team:1'),
           dayOffset(-(40 - offset * 3)), startedAt],
       );
     }
@@ -773,7 +776,7 @@ async function seed() {
          WHERE NOT EXISTS (
            SELECT 1 FROM outcome_records WHERE candidate_id = $1 AND job_id = $2 AND outcome = $3
          )`,
-        [candidateId, appliedJobId, outcome, seedUsers.get('placement_officer:1'), dayOffset(-(20 - offset))],
+        [candidateId, appliedJobId, outcome, seedUsers.get('placement_team:1'), dayOffset(-(20 - offset))],
       );
     }
 
@@ -830,7 +833,7 @@ async function seed() {
     }
 
     // --- Notifications, streak, points, activity, consent ----------------
-    // Bodies match what the officer/mentor routes actually insert, so the
+    // Bodies match what the placement/mentor routes actually insert, so the
     // (user, type, title, body) dedupe index treats a real event and its seed
     // twin as the same notification instead of showing a duplicate.
     for (const [type, title, body] of [
@@ -913,7 +916,7 @@ async function seed() {
     );
   }
 
-  // A live drive per company, so the officer console shows several drives.
+  // A live drive per company, so the placement console shows several drives.
   const driveCandidates = await client.query(
     `SELECT DISTINCT ON (j.company_id) j.id AS job_id, j.title, cp.name AS company
      FROM jobs j JOIN company_profiles cp ON cp.id = j.company_id
@@ -926,7 +929,7 @@ async function seed() {
         eligible_branches, graduation_years, opens_at, closes_at
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       ON CONFLICT (institution_id, job_id) DO UPDATE SET status = EXCLUDED.status, title = EXCLUDED.title`,
-      [institutionId, job.job_id, seedUsers.get('placement_officer:1'), `${job.company} campus drive`,
+      [institutionId, job.job_id, seedUsers.get('placement_team:1'), `${job.company} campus drive`,
         index === 0 ? 'open' : index === 1 ? 'draft' : 'open',
         index === 0 ? 6.5 : null, index === 0 ? ['Computer Science', 'Information Technology'] : [],
         [2026], dayOffset(-(index * 3)), dayOffset(30 - index * 2)],
@@ -942,7 +945,7 @@ async function seed() {
   );
   await client.query(
     `INSERT INTO platform_settings (key, value, description)
-     VALUES ('resume_thresholds', $1::jsonb, 'Resume readiness buckets used by officer dashboards.')
+     VALUES ('resume_thresholds', $1::jsonb, 'Resume readiness buckets used by placement dashboards.')
      ON CONFLICT (key) DO NOTHING`,
     [JSON.stringify({ ready: 80, almost: 65, needsWork: 45 })],
   );
@@ -978,7 +981,7 @@ async function seed() {
        (SELECT count(*) FROM placement_drives)::int AS drives`,
   );
   console.info('Seed complete:', totals.rows[0]);
-  console.info(`Demo accounts: <role>.<n>@example.test for candidate/recruiter/placement_officer/mentor/super_admin.`);
+  console.info(`Demo accounts: <role>.<n>@example.test for candidate/recruiter/placement_team/mentor/super_admin.`);
   console.info('Set SEED_USER_PASSWORD to choose a local development account password.');
 }
 

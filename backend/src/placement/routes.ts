@@ -4,10 +4,11 @@ import { z } from 'zod';
 import { requireAuthentication, requireRoles } from '../auth/middleware.js';
 
 /**
- * Placement Officer (Training & Placement) API — mounted at /api/v1/officer.
+ * Placement Team (Training & Placement) API — mounted at /api/v1/placement.
  *
- * Scope: an officer only ever sees candidates linked to an institution they
- * administer (`institution_officers`). Every query joins through that table so
+ * Scope: a placement team member only ever sees candidates linked to an
+ * institution they administer (`placement_institutions`). Every query joins
+ * through that table so
  * a cross-institution read cannot be expressed, rather than filtering results
  * after the fact.
  */
@@ -82,12 +83,12 @@ function asyncHandler(handler: RequestHandler): RequestHandler {
 }
 
 /**
- * Institution ids the officer may act on. `institutionId` narrows the scope to
- * one institution after confirming the officer administers it.
+ * Institution ids the placement may act on. `institutionId` narrows the scope to
+ * one institution after confirming the placement administers it.
  */
-async function officerScope(pool: Pool, userId: string, institutionId?: string): Promise<string[]> {
+async function placementScope(pool: Pool, userId: string, institutionId?: string): Promise<string[]> {
   const result = await pool.query<{ institution_id: string }>(
-    `SELECT institution_id FROM institution_officers WHERE user_id = $1`,
+    `SELECT institution_id FROM placement_institutions WHERE user_id = $1`,
     [userId],
   );
   const ids = result.rows.map((row) => row.institution_id);
@@ -95,19 +96,19 @@ async function officerScope(pool: Pool, userId: string, institutionId?: string):
   return ids;
 }
 
-export function createOfficerRouter(pool: Pool, accessSecret: string) {
+export function createPlacementRouter(pool: Pool, accessSecret: string) {
   const router = Router();
   const authenticate = requireAuthentication(pool, accessSecret);
-  const officerOnly = requireRoles('placement_officer');
+  const placementOnly = requireRoles('placement_team');
 
   // ---------------------------------------------------------------------
   // Scope
   // ---------------------------------------------------------------------
 
-  router.get('/institutions', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.get('/institutions', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const result = await pool.query(
       `SELECT i.id, i.name, i.domain, count(DISTINCT b.id)::int AS batches
-       FROM institution_officers io
+       FROM placement_institutions io
        JOIN institutions i ON i.id = io.institution_id
        LEFT JOIN batches b ON b.institution_id = i.id
        WHERE io.user_id = $1
@@ -122,8 +123,8 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
   // Dashboard — batch readiness funnel and at-risk students
   // ---------------------------------------------------------------------
 
-  router.get('/dashboard', authenticate, officerOnly, asyncHandler(async (request, response) => {
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+  router.get('/dashboard', authenticate, placementOnly, asyncHandler(async (request, response) => {
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     if (!scoped.length) {
       return response.json({
         institutions: [], totals: { students: 0, batches: 0, resumeReady: 0, atRisk: 0 },
@@ -237,8 +238,8 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
   // Batches
   // ---------------------------------------------------------------------
 
-  router.get('/batches', authenticate, officerOnly, asyncHandler(async (request, response) => {
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+  router.get('/batches', authenticate, placementOnly, asyncHandler(async (request, response) => {
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     if (!scoped.length) return response.json({ batches: [] });
     const result = await pool.query(
       `SELECT b.id, b.name, b.graduation_year, b.department, i.name AS institution,
@@ -254,10 +255,10 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
     response.json({ batches: result.rows });
   }));
 
-  router.post('/batches', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.post('/batches', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const parsed = batchSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Provide valid batch details.');
-    const scoped = await officerScope(pool, request.authenticatedUser!.id, parsed.data.institutionId);
+    const scoped = await placementScope(pool, request.authenticatedUser!.id, parsed.data.institutionId);
     if (!scoped.length) return sendError(response, 404, 'NOT_FOUND', 'Institution not found.');
 
     const existing = await pool.query(
@@ -278,10 +279,10 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
   // Student roster + CSV-style bulk import
   // ---------------------------------------------------------------------
 
-  router.get('/students', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.get('/students', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const query = pageQuerySchema.safeParse(request.query);
     if (!query.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Page values must be positive integers.');
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     if (!scoped.length) return response.json({ students: [], pagination: { page: 1, pageSize: 25, total: 0 } });
     const { page, pageSize } = query.data;
 
@@ -314,7 +315,7 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
     });
   }));
 
-  router.post('/students/import', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.post('/students/import', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const parsed = importSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Provide a batch and 1-500 valid student rows.');
 
@@ -323,7 +324,7 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
       [parsed.data.batchId],
     );
     if (!batch.rowCount) return sendError(response, 404, 'NOT_FOUND', 'Batch not found.');
-    const scoped = await officerScope(pool, request.authenticatedUser!.id, batch.rows[0].institution_id);
+    const scoped = await placementScope(pool, request.authenticatedUser!.id, batch.rows[0].institution_id);
     if (!scoped.length) return sendError(response, 404, 'NOT_FOUND', 'Batch not found.');
 
     const client = await pool.connect();
@@ -333,7 +334,7 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
       const skipped = [];
       for (const student of parsed.data.students) {
         const existing = await client.query('SELECT id FROM users WHERE email = $1', [student.email]);
-        // Existing accounts are never overwritten by a bulk import: an officer
+        // Existing accounts are never overwritten by a bulk import: a placement team
         // must not be able to change a student's name or credentials in bulk.
         if (existing.rowCount) { skipped.push({ email: student.email, reason: 'account_exists' }); continue; }
 
@@ -375,8 +376,8 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
   // Drives
   // ---------------------------------------------------------------------
 
-  router.get('/drives', authenticate, officerOnly, asyncHandler(async (request, response) => {
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+  router.get('/drives', authenticate, placementOnly, asyncHandler(async (request, response) => {
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     if (!scoped.length) return response.json({ drives: [] });
     const result = await pool.query(
       `SELECT d.id, d.title, d.status, d.minimum_cgpa::float8 AS minimum_cgpa,
@@ -396,10 +397,10 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
     response.json({ drives: result.rows });
   }));
 
-  router.post('/drives', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.post('/drives', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const parsed = driveSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Provide valid drive details.');
-    const scoped = await officerScope(pool, request.authenticatedUser!.id, parsed.data.institutionId);
+    const scoped = await placementScope(pool, request.authenticatedUser!.id, parsed.data.institutionId);
     if (!scoped.length) return sendError(response, 404, 'NOT_FOUND', 'Institution not found.');
 
     const job = await pool.query('SELECT id FROM jobs WHERE id = $1', [parsed.data.jobId]);
@@ -423,13 +424,13 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
     response.status(201).json({ driveId: result.rows[0].id });
   }));
 
-  router.patch('/drives/:driveId', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.patch('/drives/:driveId', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const driveId = uuidSchema.safeParse(request.params.driveId);
     const parsed = drivePatchSchema.safeParse(request.body);
     if (!driveId.success || !parsed.success || !Object.keys(parsed.data).length) {
       return sendError(response, 400, 'VALIDATION_ERROR', 'Provide a valid drive ID and at least one field.');
     }
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     const values: unknown[] = [driveId.data, scoped];
     const assignments: string[] = [];
     const fields: Array<[keyof typeof parsed.data, string]> = [
@@ -455,8 +456,8 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
   // Assignments — push assessments to students with a deadline
   // ---------------------------------------------------------------------
 
-  router.get('/assignments', authenticate, officerOnly, asyncHandler(async (request, response) => {
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+  router.get('/assignments', authenticate, placementOnly, asyncHandler(async (request, response) => {
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     if (!scoped.length) return response.json({ assignments: [] });
     const result = await pool.query(
       `SELECT a.id, a.title, asg.due_at, asg.created_at,
@@ -477,17 +478,17 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
     response.json({ assignments: result.rows });
   }));
 
-  router.post('/assignments', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.post('/assignments', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const parsed = assignmentSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Provide an assessment and 1-500 candidate ids.');
 
     const assessment = await pool.query('SELECT id FROM assessments WHERE id = $1', [parsed.data.assessmentId]);
     if (!assessment.rowCount) return sendError(response, 404, 'NOT_FOUND', 'Assessment not found.');
 
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     if (!scoped.length) return sendError(response, 404, 'NOT_FOUND', 'No institution scope.');
 
-    // Only students in the officer's own institutions can be assigned.
+    // Only students in the placement's own institutions can be assigned.
     const eligible = await pool.query(
       `SELECT cp.user_id FROM candidate_profiles cp
        WHERE cp.user_id = ANY($1::uuid[]) AND cp.institution_id = ANY($2::uuid[])`,
@@ -528,8 +529,8 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
   // Placement outcomes
   // ---------------------------------------------------------------------
 
-  router.get('/outcomes', authenticate, officerOnly, asyncHandler(async (request, response) => {
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+  router.get('/outcomes', authenticate, placementOnly, asyncHandler(async (request, response) => {
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     if (!scoped.length) return response.json({ outcomes: [], summary: [] });
     const [rows, summary] = await Promise.all([
       pool.query(
@@ -555,11 +556,11 @@ export function createOfficerRouter(pool: Pool, accessSecret: string) {
     response.json({ outcomes: rows.rows, summary: summary.rows });
   }));
 
-  router.post('/outcomes', authenticate, officerOnly, asyncHandler(async (request, response) => {
+  router.post('/outcomes', authenticate, placementOnly, asyncHandler(async (request, response) => {
     const parsed = outcomeSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Provide a candidate and a valid outcome.');
 
-    const scoped = await officerScope(pool, request.authenticatedUser!.id);
+    const scoped = await placementScope(pool, request.authenticatedUser!.id);
     const candidate = await pool.query(
       'SELECT user_id FROM candidate_profiles WHERE user_id = $1 AND institution_id = ANY($2::uuid[])',
       [parsed.data.candidateId, scoped],

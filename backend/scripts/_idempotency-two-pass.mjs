@@ -1,4 +1,4 @@
-// Runs the seed twice against the database in backend/.env and prints the stable
+﻿// Runs the seed twice against the database in backend/.env and prints the stable
 // counts after each pass, so drift is visible without watching a 15-minute run.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ const stableCounts = {
   drives: 'SELECT count(*)::int n FROM placement_drives',
   companies: 'SELECT count(*)::int n FROM company_profiles',
   jobs: 'SELECT count(*)::int n FROM jobs',
-  officer_scopes: 'SELECT count(*)::int n FROM institution_officers',
+  placement_scopes: 'SELECT count(*)::int n FROM placement_institutions',
   mentor_assignments: 'SELECT count(*)::int n FROM mentor_assignments',
   settings: 'SELECT count(*)::int n FROM platform_settings',
 };

@@ -1,6 +1,6 @@
 # PlacePrep AI
 
-A full-stack placement-preparation platform for candidates, recruiters, placement officers, mentors, and platform administrators.
+A full-stack placement-preparation platform for candidates, recruiters, placement teams, mentors, and platform administrators.
 
 ---
 
@@ -303,7 +303,7 @@ JobSim AI/
 
 ## Known Issues and Gaps
 
-- Milestones 11.2 (placement officer batch workflows), 11.3 (mentor review), and 11.4 (scheduling and notifications) are deferred.
+- Milestones 11.2 (placement team batch workflows), 11.3 (mentor review), and 11.4 (scheduling and notifications) are deferred.
 - Milestone 12 (admin panel), 13 (full role dashboards), and 14 (hardening) are not yet implemented.
 - Resume files are stored locally in `uploads/resumes/`; configure S3-compatible storage and malware scanning before production deployment.
 - The streak counter in the sidebar is hardcoded to "3 day streak" and does not read from `dailyProgress` state.

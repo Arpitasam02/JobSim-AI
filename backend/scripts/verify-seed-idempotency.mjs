@@ -55,7 +55,7 @@ const stableCounts = {
   drives: 'SELECT count(*)::int n FROM placement_drives',
   companies: 'SELECT count(*)::int n FROM company_profiles',
   jobs: 'SELECT count(*)::int n FROM jobs',
-  officer_scopes: 'SELECT count(*)::int n FROM institution_officers',
+  placement_scopes: 'SELECT count(*)::int n FROM placement_institutions',
   mentor_assignments: 'SELECT count(*)::int n FROM mentor_assignments',
   settings: 'SELECT count(*)::int n FROM platform_settings',
 };
@@ -91,7 +91,7 @@ const checks = {
   'candidates with attempts': 'SELECT count(DISTINCT candidate_id)::int n FROM assessment_attempts',
   'candidates with completed interviews': "SELECT count(DISTINCT candidate_id)::int n FROM interview_sessions WHERE status = 'completed'",
   'candidates with roadmap tasks': 'SELECT count(DISTINCT p.candidate_id)::int n FROM roadmap_tasks t JOIN skill_gap_plans p ON p.id = t.plan_id',
-  'officers with scope': 'SELECT count(*)::int n FROM institution_officers',
+  'placement users with scope': 'SELECT count(*)::int n FROM placement_institutions',
   'mentors with mentees': 'SELECT count(DISTINCT mentor_id)::int n FROM mentor_assignments WHERE status = $1',
   'recruiters with companies': 'SELECT count(DISTINCT user_id)::int n FROM company_members',
   'open jobs': "SELECT count(*)::int n FROM jobs WHERE status = 'open'",

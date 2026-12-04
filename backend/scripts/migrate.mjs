@@ -48,9 +48,12 @@ try {
     if (applied.rowCount) continue;
 
     const migration = await readFile(path.join(migrationsDirectory, filename), 'utf8');
+    // Editors on Windows save SQL with a UTF-8 BOM, and Postgres rejects the
+    // leading U+FEFF with "syntax error at or near \"﻿\"". Strip it so a
+    // migration that ran locally also runs on a hosted database.
     await client.query('BEGIN');
     try {
-      await client.query(migration);
+      await client.query(migration.replace(/^\uFEFF/, ''));
       await client.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [filename]);
       await client.query('COMMIT');
       console.info(`Applied ${filename}`);

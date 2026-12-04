@@ -10,9 +10,18 @@ import { createAssessmentRouter } from './assessments/routes.js';
 import { createInterviewRouter } from './interviews/routes.js';
 import { createApplicationDecisionRouter, createCandidateJobsRouter, createRecruiterJobsRouter } from './jobs/routes.js';
 import { createStreakRouter, createChallengeRouter, createNotificationRouter, createSavedJobsRouter, createPreferencesRouter } from './features/routes.js';
-import { createOfficerRouter } from './officer/routes.js';
+import { createPlacementRouter } from './placement/routes.js';
+import { createPlacementConsoleRouter } from './placement/console.js';
 import { createMentorRouter } from './mentor/routes.js';
+import { createMentorConsoleRouter } from './mentor/console.js';
 import { createAdminRouter } from './admin/routes.js';
+import { createAdminConsoleRouter } from './admin/console.js';
+import { createAssistantRouter } from './assistant/routes.js';
+import { createEngagementRouter } from './engagement/routes.js';
+import { createQuestionBankRouter } from './questions/routes.js';
+import { createAccessRouter } from './access/routes.js';
+import { createCandidateSpaceRouter } from './candidate/routes.js';
+import { classifyError } from './http.js';
 import { classifyDatabaseConnectionError, withTransientDbRetry } from './db.js';
 
 function redactErrorText(value: string | undefined) {
@@ -95,9 +104,20 @@ export function createApp(pool: Pool, accessSecret: string) {
   app.use('/api/v1/notifications', createNotificationRouter(pool, accessSecret));
   app.use('/api/v1/saved-jobs', createSavedJobsRouter(pool, accessSecret));
   app.use('/api/v1/preferences', createPreferencesRouter(pool, accessSecret));
-  app.use('/api/v1/officer', createOfficerRouter(pool, accessSecret));
   app.use('/api/v1/mentor', createMentorRouter(pool, accessSecret));
-  app.use('/api/v1/admin', createAdminRouter(pool, accessSecret));
+  app.use('/api/v1/access', createAccessRouter(pool, accessSecret));
+
+  // Role spaces: each role's UI talks to its own namespace. The placement team's
+  // API is only ever mounted at /api/v1/placement - the old /api/v1/officer
+  // namespace is gone, not aliased, so there is one name for the space.
+  app.use('/api/v1/candidate', createCandidateSpaceRouter(pool, accessSecret));
+  app.use('/api/v1/placement', createPlacementRouter(pool, accessSecret));
+  app.use('/api/v1/placement', createPlacementConsoleRouter(pool, accessSecret));
+  app.use('/api/v1/mentor', createMentorConsoleRouter(pool, accessSecret));
+  app.use('/api/v1/admin', createAdminConsoleRouter(pool, accessSecret));
+  app.use('/api/v1/assistant', createAssistantRouter(pool, accessSecret));
+  app.use('/api/v1/engagement', createEngagementRouter(pool, accessSecret));
+  app.use('/api/v1/question-bank', createQuestionBankRouter(pool, accessSecret));
 
   app.use((_request, response) => {
     response.status(404).json({
@@ -109,9 +129,7 @@ export function createApp(pool: Pool, accessSecret: string) {
   });
 
   app.use((error: unknown, request: express.Request, response: express.Response, _next: express.NextFunction) => {
-    const status = typeof error === 'object' && error !== null && 'status' in error && typeof error.status === 'number'
-      ? error.status
-      : 500;
+    const classified = classifyError(error);
     const rawErrorCode = error instanceof Error && 'code' in error && typeof (error as { code?: string }).code === 'string'
       ? (error as { code: string }).code
       : 'UNKNOWN_ERROR';
@@ -119,17 +137,29 @@ export function createApp(pool: Pool, accessSecret: string) {
     const errorMessage = redactErrorText(error instanceof Error ? error.message : undefined);
     const stack = redactErrorText(error instanceof Error ? error.stack : undefined);
 
-    console.error('Unhandled API error', {
-      requestId: request.requestId,
-      status,
-      errorCode,
-      message: errorMessage,
-      stack,
-    });
+    // Known client mistakes (bad UUID, duplicate row, missing migration) are
+    // logged at warn with the real reason; only genuine failures log a stack.
+    if (classified.status >= 500) {
+      console.error('Unhandled API error', {
+        requestId: request.requestId,
+        status: classified.status,
+        errorCode,
+        message: errorMessage,
+        stack,
+      });
+    } else {
+      console.warn('Rejected API request', {
+        requestId: request.requestId,
+        status: classified.status,
+        errorCode,
+        reason: classified.code,
+        message: errorMessage,
+      });
+    }
 
-    response.status(status).json({
-      code: status === 413 ? 'FILE_TOO_LARGE' : status === 400 ? 'INVALID_REQUEST' : 'INTERNAL_ERROR',
-      message: status === 413 ? 'Resume files must be 5 MB or smaller.' : status === 400 ? 'The request body is invalid.' : 'An unexpected error occurred.',
+    response.status(classified.status).json({
+      code: classified.code,
+      message: classified.message,
       details: null,
       requestId: request.requestId,
     });

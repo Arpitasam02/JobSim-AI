@@ -350,7 +350,7 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
     }
   }));
 
-  router.get('/me', authenticate, requireRoles('candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
+  router.get('/me', authenticate, requireRoles('candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
     try {
       const user = request.authenticatedUser!;
       const result = await pool.query(
@@ -366,7 +366,7 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
     }
   }));
 
-  router.put('/me', authenticate, requireRoles('candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
+  router.put('/me', authenticate, requireRoles('candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
     const parsed = profileSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'One or more profile fields are invalid.');
     const data = parsed.data;
@@ -431,7 +431,7 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
     }
   }));
 
-  router.get('/me/consents', authenticate, requireRoles('candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
+  router.get('/me/consents', authenticate, requireRoles('candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
     try {
       const result = await pool.query(
         `SELECT DISTINCT ON (consent_type) consent_type, granted, policy_version, recorded_at
@@ -445,7 +445,7 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
     }
   }));
 
-  router.put('/me/consents', authenticate, requireRoles('candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
+  router.put('/me/consents', authenticate, requireRoles('candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
     const parsed = consentSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Provide valid consent choices and a policy version.');
     const client = await pool.connect();
@@ -468,7 +468,7 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
     }
   }));
 
-  router.get('/me/export', authenticate, requireRoles('candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
+  router.get('/me/export', authenticate, requireRoles('candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
     const userId = request.authenticatedUser!.id;
     try {
       const [profile, resumes, analyses, attempts, interviews, applications, consents, outcomes] = await Promise.all([
@@ -520,7 +520,7 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
     }
   }));
 
-  router.delete('/me', authenticate, requireRoles('candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
+  router.delete('/me', authenticate, requireRoles('candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'), asyncHandler(async (request, response, next) => {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');

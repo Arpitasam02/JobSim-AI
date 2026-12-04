@@ -50,7 +50,7 @@ test('jobs enforce role and company ownership, candidate applications, and blind
 
   const recruiter = await user('recruiter');
   const otherRecruiter = await user('recruiter');
-  const officer = await user('placement_officer');
+  const placement = await user('placement_team');
   const candidate = await user('candidate');
   const otherCandidate = await user('candidate');
   const companyId = await company(`Jobs API ${randomUUID()}`, recruiter);
@@ -60,9 +60,9 @@ test('jobs enforce role and company ownership, candidate applications, and blind
 
   assert.equal((await request(app).get('/api/v1/jobs')).status, 401);
   assert.equal((await request(app).get('/api/v1/recruiter/jobs')).status, 401);
-  assert.equal((await withAuth(request(app).get('/api/v1/jobs'), officer.token)).status, 403);
+  assert.equal((await withAuth(request(app).get('/api/v1/jobs'), placement.token)).status, 403);
   assert.equal((await withAuth(request(app).get('/api/v1/recruiter/jobs'), candidate.token)).status, 403);
-  assert.equal((await withAuth(request(app).post('/api/v1/recruiter/jobs'), officer.token).send({})).status, 403);
+  assert.equal((await withAuth(request(app).post('/api/v1/recruiter/jobs'), placement.token).send({})).status, 403);
 
   const recruiterJobs = await withAuth(request(app).get('/api/v1/recruiter/jobs'), recruiter.token);
   assert.equal(recruiterJobs.status, 200);

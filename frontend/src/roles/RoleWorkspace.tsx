@@ -7,7 +7,7 @@ type Gap = { id: string; name: string; priority: string; weight: number; estimat
 type RoadmapTask = { id: string; title: string; description?: string; week_number: number; estimated_hours: number; resource_url: string | null; completed_at: string | null; skill?: string };
 type Roadmap = { id: string; role_name: string; tasks: RoadmapTask[] };
 
-type RoleWorkspaceProps = { accessToken: string; view: 'roles' | 'roadmap' };
+type RoleWorkspaceProps = { accessToken: string; view: 'roles' | 'roadmap'; onEngagement?: (payload: unknown) => void };
 
 async function apiRequest(path: string, accessToken: string, init?: RequestInit) {
   const response = await fetch(path, {

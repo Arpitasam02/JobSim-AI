@@ -117,7 +117,7 @@ export function createAssessmentRouter(pool: Pool, accessSecret: string) {
   const router = Router();
   const authenticate = requireAuthentication(pool, accessSecret);
 
-  router.get('/', authenticate, requireRoles('candidate', 'recruiter', 'placement_officer', 'super_admin'), asyncHandler(async (request, response) => {
+  router.get('/', authenticate, requireRoles('candidate', 'recruiter', 'placement_team', 'super_admin'), asyncHandler(async (request, response) => {
     const user = request.authenticatedUser!;
     const result = await pool.query(
       `SELECT a.id, a.title, a.description, a.duration_seconds, a.passing_score,
@@ -137,7 +137,7 @@ export function createAssessmentRouter(pool: Pool, accessSecret: string) {
     response.json({ tests: result.rows });
   }));
 
-  router.post('/', authenticate, requireRoles('recruiter', 'placement_officer', 'super_admin'), asyncHandler(async (request, response) => {
+  router.post('/', authenticate, requireRoles('recruiter', 'placement_team', 'super_admin'), asyncHandler(async (request, response) => {
     const parsed = createAssessmentSchema.safeParse(request.body);
     if (!parsed.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Assessment configuration is invalid.');
     const user = request.authenticatedUser!;

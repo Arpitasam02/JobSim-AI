@@ -14,6 +14,13 @@ const jobColumns = `
 const pageQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
+  search: z.string().trim().max(120).optional(),
+  industry: z.string().trim().max(80).optional(),
+  experience: z.enum(['any', 'freshers', 'experienced']).optional(),
+  employmentType: z.enum(['any', 'full_time', 'internship', 'part_time', 'contract', 'apprenticeship']).optional(),
+  workMode: z.enum(['any', 'onsite', 'hybrid', 'remote']).optional(),
+  minPackage: z.coerce.number().min(0).optional(),
+  eligibleOnly: z.enum(['true', 'false']).optional(),
 }).strict();
 
 const jobFieldsSchema = z.object({
@@ -95,25 +102,69 @@ export function createCandidateJobsRouter(pool: Pool, accessSecret: string) {
 
   router.get('/', authenticate, candidateOnly, asyncHandler(async (request, response, next) => {
     const parsedQuery = pageQuerySchema.safeParse(request.query);
-    if (!parsedQuery.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Page and pageSize must be valid positive integers.');
-    const { page, pageSize } = parsedQuery.data;
+    if (!parsedQuery.success) return sendError(response, 400, 'VALIDATION_ERROR', 'Page, pageSize and filters must be valid.');
+    const { page, pageSize, search, industry, experience, employmentType, workMode, minPackage, eligibleOnly } = parsedQuery.data;
     const candidateId = request.authenticatedUser!.id;
+
+    // Build the WHERE clause from the optional filters. Every value is bound as
+    // a parameter, so no filter can reach the query as SQL text.
+    const filters: string[] = [];
+    const params: unknown[] = [candidateId];
+    if (search) {
+      params.push(`%${search}%`);
+      filters.push(`(j.title ILIKE $${params.length} OR j.description ILIKE $${params.length} OR cp_company.name ILIKE $${params.length})`);
+    }
+    if (industry) {
+      params.push(industry);
+      filters.push(`(j.industry = $${params.length} OR rc.industry = $${params.length})`);
+    }
+    if (experience && experience !== 'any') {
+      params.push(experience);
+      filters.push(`(j.experience_level = $${params.length} OR j.experience_level = 'any')`);
+    }
+    if (employmentType && employmentType !== 'any') {
+      params.push(employmentType);
+      filters.push(`j.employment_type = $${params.length}`);
+    }
+    if (workMode && workMode !== 'any') {
+      params.push(workMode);
+      filters.push(`j.work_mode = $${params.length}`);
+    }
+    if (minPackage !== undefined) {
+      params.push(minPackage);
+      filters.push(`(j.package_max IS NULL OR j.package_max >= $${params.length})`);
+    }
     const eligibility = `
       (j.minimum_cgpa IS NULL OR cp.cgpa IS NULL OR cp.cgpa >= j.minimum_cgpa)
       AND (cardinality(j.eligible_branches) = 0 OR cp.branch IS NULL OR cp.branch = ANY(j.eligible_branches))
       AND (cardinality(j.graduation_years) = 0 OR cp.graduation_year IS NULL OR cp.graduation_year = ANY(j.graduation_years))`;
+    // "Eligible only" hides postings the candidate's profile does not satisfy.
+    // With no profile the eligibility clauses are already true, so this is a
+    // no-op for candidates who have not filled one in.
+    const where = [
+      `j.status = 'open'`,
+      `(j.deadline IS NULL OR j.deadline >= now())`,
+      ...(eligibleOnly === 'true' ? [eligibility] : []),
+      ...filters,
+    ].join(' AND ');
     try {
-      const [countResult, jobsResult] = await Promise.all([
+      const limitIndex = params.length + 1;
+      const offsetIndex = params.length + 2;
+      const [countResult, jobsResult, industriesResult] = await Promise.all([
         pool.query(
           `SELECT count(*)::float8 AS total FROM jobs j
            LEFT JOIN candidate_profiles cp ON cp.user_id = $1
-           WHERE j.status = 'open' AND (j.deadline IS NULL OR j.deadline >= now()) AND ${eligibility}`,
-          [candidateId],
+           JOIN company_profiles cp_company ON cp_company.id = j.company_id
+           LEFT JOIN role_catalog rc ON rc.id = j.role_id
+           WHERE ${where}`,
+          params,
         ),
         pool.query(
           `SELECT j.id, j.title, j.description, j.required_skills, j.role_id,
             rc.name AS role_name, cp_company.name AS company_name,
-            j.experience_level,
+            COALESCE(j.industry, rc.industry) AS industry,
+            j.experience_level, j.employment_type, j.seniority, j.work_mode,
+            j.min_experience_months, j.max_experience_months, j.openings,
             j.minimum_cgpa::float8 AS minimum_cgpa, j.eligible_branches, j.graduation_years,
             j.location, j.package_min::float8 AS package_min, j.package_max::float8 AS package_max,
             j.deadline, j.rounds,
@@ -127,16 +178,71 @@ export function createCandidateJobsRouter(pool: Pool, accessSecret: string) {
              WHERE candidate_id = $1 AND role_id = j.role_id
              ORDER BY created_at DESC LIMIT 1
            ) rfr ON j.role_id IS NOT NULL
-           WHERE j.status = 'open' AND (j.deadline IS NULL OR j.deadline >= now()) AND ${eligibility}
+           WHERE ${where}
            ORDER BY j.created_at DESC, j.id
-           LIMIT $2 OFFSET $3`,
-          [candidateId, pageSize, (page - 1) * pageSize],
+           LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
+          [...params, pageSize, (page - 1) * pageSize],
+        ),
+        // The field filter's options come from the live catalogue, so the
+        // dropdown never offers an industry with no open postings.
+        pool.query(
+          `SELECT DISTINCT industry FROM (
+             SELECT j.industry AS industry FROM jobs j
+             WHERE j.status = 'open' AND j.industry IS NOT NULL
+             UNION
+             SELECT rc.industry FROM jobs j JOIN role_catalog rc ON rc.id = j.role_id
+             WHERE j.status = 'open' AND rc.industry IS NOT NULL
+           ) t ORDER BY industry`,
         ),
       ]);
       response.json({
         jobs: jobsResult.rows,
         pagination: { page, pageSize, total: Number(countResult.rows[0].total) },
+        industries: industriesResult.rows.map((row) => row.industry),
       });
+    } catch (error) {
+      next(error);
+    }
+  }));
+
+  // Companies hiring right now — the "Companies" tab of Explore jobs. Public
+  // catalog data (name, open roles), scoped to jobs still open.
+  router.get('/companies', authenticate, candidateOnly, asyncHandler(async (_request, response, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT cp.id, cp.name, cp.website,
+           count(*) FILTER (WHERE j.status = 'open')::int AS open_jobs,
+           count(*) FILTER (WHERE j.status = 'open' AND j.experience_level = 'freshers')::int AS fresher_friendly,
+           count(*) FILTER (WHERE j.status = 'open' AND j.experience_level = 'experienced')::int AS experienced_roles,
+           array_remove(array_agg(DISTINCT COALESCE(j.industry, rc.industry)), NULL) AS industries,
+           min(j.package_min)::float8 AS min_package, max(j.package_max)::float8 AS max_package
+         FROM jobs j
+         JOIN company_profiles cp ON cp.id = j.company_id
+         LEFT JOIN role_catalog rc ON rc.id = j.role_id
+         WHERE j.status = 'open' AND (j.deadline IS NULL OR j.deadline >= now())
+         GROUP BY cp.id, cp.name, cp.website
+         ORDER BY open_jobs DESC, cp.name`,
+      );
+      response.json({ companies: result.rows });
+    } catch (error) {
+      next(error);
+    }
+  }));
+
+  // The caller's own applications — the "My applications" tab.
+  router.get('/applications/mine', authenticate, candidateOnly, asyncHandler(async (request, response, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT a.id, a.job_id, a.status, a.stage, a.match_score::float8 AS match_score, a.applied_at,
+           j.title, cp.name AS company_name
+         FROM applications a
+         JOIN jobs j ON j.id = a.job_id
+         JOIN company_profiles cp ON cp.id = j.company_id
+         WHERE a.candidate_id = $1
+         ORDER BY a.applied_at DESC`,
+        [request.authenticatedUser!.id],
+      );
+      response.json({ applications: result.rows });
     } catch (error) {
       next(error);
     }
@@ -443,6 +549,69 @@ export function createRecruiterJobsRouter(pool: Pool, accessSecret: string) {
         institution: row.institution,
       }, job.rows[0].blind_screening, row.status === 'shortlisted'));
       response.json({ applicants, pagination: { page, pageSize, total: Number(totalResult.rows[0].total) } });
+    } catch (error) {
+      next(error);
+    }
+  }));
+
+  /**
+   * Pipeline overview for the recruiter space (/recruiter and /recruiter/analytics).
+   *
+   * Scoped to jobs the caller is a member of, so another company's applications
+   * are never counted. Stages are the values stored in `applications.stage`
+   * (migration 014); `percent` is the share of all applications in that stage.
+   */
+  router.get('/overview', authenticate, recruiterOnly, asyncHandler(async (request, response, next) => {
+    const userId = request.authenticatedUser!.id;
+    const scope = `FROM jobs j JOIN company_members cm ON cm.company_id = j.company_id AND cm.user_id = $1`;
+    try {
+      const [jobsResult, stageResult, recentResult] = await Promise.all([
+        pool.query(
+          `SELECT count(*)::int AS total,
+                  count(*) FILTER (WHERE j.status = 'open')::int AS open,
+                  count(*) FILTER (WHERE j.status = 'draft')::int AS draft,
+                  COALESCE(sum(j.openings) FILTER (WHERE j.status = 'open'), 0)::int AS seats
+           ${scope}`,
+          [userId],
+        ),
+        pool.query(
+          `SELECT a.stage, count(*)::int AS count
+           FROM applications a
+           JOIN jobs j ON j.id = a.job_id
+           JOIN company_members cm ON cm.company_id = j.company_id AND cm.user_id = $1
+           GROUP BY a.stage`,
+          [userId],
+        ),
+        pool.query(
+          `SELECT a.id, a.stage, a.applied_at, u.name AS candidate_name, j.title
+           FROM applications a
+           JOIN jobs j ON j.id = a.job_id
+           JOIN company_members cm ON cm.company_id = j.company_id AND cm.user_id = $1
+           JOIN users u ON u.id = a.candidate_id
+           ORDER BY a.applied_at DESC, a.id
+           LIMIT 5`,
+          [userId],
+        ),
+      ]);
+
+      const counts = new Map<string, number>(stageResult.rows.map((row) => [String(row.stage), Number(row.count)]));
+      const totalApplicants = [...counts.values()].reduce((sum, value) => sum + value, 0);
+      const funnel = ['applied', 'screening', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'].map((stage) => {
+        const count = counts.get(stage) ?? 0;
+        return { stage, count, percent: totalApplicants ? Math.round((count / totalApplicants) * 100) : 0 };
+      });
+
+      response.json({
+        jobs: {
+          total: Number(jobsResult.rows[0]?.total ?? 0),
+          open: Number(jobsResult.rows[0]?.open ?? 0),
+          draft: Number(jobsResult.rows[0]?.draft ?? 0),
+          seats: Number(jobsResult.rows[0]?.seats ?? 0),
+        },
+        funnel,
+        totalApplicants,
+        recentApplications: recentResult.rows,
+      });
     } catch (error) {
       next(error);
     }

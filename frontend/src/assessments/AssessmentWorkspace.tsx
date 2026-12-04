@@ -7,7 +7,7 @@ type SavedAnswer = { question_id: string; answer: { index: number } | null; mark
 type Attempt = { attemptId: string; title: string; status: string; deadlineAt: string; serverTime: string; questions: Question[]; answers: SavedAnswer[] };
 type Report = { attempt: { title: string; total_score: number; submitted_at: string }; score: number; topicBreakdown: Array<{ topic: string; correct: number; total: number; accuracy: number }>; answerReview: Array<{ id: string; prompt: string; options: string[]; topic: string; answer: { index: number } | null; correctAnswer: { index: number } | null; isCorrect: boolean | null; explanation: string; timeSpentSeconds: number }> };
 
-type Props = { accessToken: string };
+type Props = { accessToken: string; onEngagement?: (payload: unknown) => void };
 
 async function request(path: string, accessToken: string, init?: RequestInit) {
   const response = await fetch(path, { ...init, headers: { Authorization: `Bearer ${accessToken}`, ...(init?.headers ?? {}) } });

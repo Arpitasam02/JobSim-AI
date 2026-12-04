@@ -1,4 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { PUBLIC_SPACES, PRODUCT_NAME, type RoleSpace } from '../shared/roles';
+import { postLoginTarget } from '../shared/guards';
 import { ArrowRight, GraduationCap, LoaderCircle, ShieldCheck } from 'lucide-react';
 
 export type SessionUser = { id: string; email: string; name: string; roles?: string[] };
@@ -122,12 +125,15 @@ function PasswordField({ label, value, onChange, autoComplete, required = true, 
   );
 }
 
-export default function AuthPage({ onAuthenticated }: AuthPageProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
+export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { space: RoleSpace }) {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextPath = searchParams.get('next');
+  const [mode, setMode] = useState<AuthMode>(() => (searchParams.get('mode') === 'register' ? 'register' : 'login'));
   const [name, setName] = useState('');
   const [email, setEmail] = useState(() => localStorage.getItem('placeprep_last_email') ?? '');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'candidate' | 'recruiter'>('candidate');
+  const [role, setRole] = useState<'candidate' | 'recruiter'>(space.role === 'recruiter' ? 'recruiter' : 'candidate');
   const [rememberMe, setRememberMe] = useState(false);
   const [verificationToken, setVerificationToken] = useState('');
   const [resetToken, setResetToken] = useState('');
@@ -165,6 +171,9 @@ export default function AuthPage({ onAuthenticated }: AuthPageProps) {
         });
         const profile = profileResponse.ok ? await readJsonResponse<{ roles?: string[] }>(profileResponse, {}) : {};
         onAuthenticated(body.accessToken, { ...body.user, roles: profile.roles });
+        // Return the visitor to the page they asked for, but never outside their
+        // own space: a candidate cannot be sent into /admin by a crafted link.
+        navigate(postLoginTarget(nextPath, space.home), { replace: true });
       } else if (mode === 'register') {
         const body = await request('register', { name, email, password, role });
         if (body.developmentVerificationToken) setVerificationToken(body.developmentVerificationToken);
@@ -221,10 +230,10 @@ export default function AuthPage({ onAuthenticated }: AuthPageProps) {
   return (
     <main className="auth-page">
       <section className="auth-story" aria-label="PlacePrep AI">
-        <a className="auth-brand" href="#home">
+        <Link className="auth-brand" to="/">
           <span className="brand-mark"><GraduationCap size={19} strokeWidth={2.2} /></span>
           <span>placeprep<span className="brand-ai">.ai</span></span>
-        </a>
+        </Link>
         <div className="story-body">
           <span className="story-eyebrow"><span /> YOUR NEXT CHAPTER, IN FOCUS</span>
           <h1>Progress you<br />can actually <i>see.</i></h1>
@@ -248,7 +257,7 @@ export default function AuthPage({ onAuthenticated }: AuthPageProps) {
           <span>placeprep<span className="brand-ai">.ai</span></span>
         </div>
         <div className="auth-card">
-          <div className="auth-kicker">CANDIDATE & RECRUITER WORKSPACE</div>
+          <div className="auth-kicker">{space.label.toUpperCase()} SIGN IN</div>
           <h2>{title}</h2>
           <p className="auth-description">{description}</p>
 
@@ -313,9 +322,18 @@ export default function AuthPage({ onAuthenticated }: AuthPageProps) {
             {mode === 'register' && <span>Already have an account? <button className="auth-link-strong" onClick={() => { setMode('login'); setError(''); setNotice(''); }} type="button">Sign in</button></span>}
             {(mode === 'forgot' || mode === 'reset') && <button onClick={() => { setMode(mode === 'forgot' && resetToken ? 'reset' : 'login'); setError(''); setNotice(''); }} type="button">{mode === 'forgot' && resetToken ? 'Continue to reset' : 'Back to sign in'}</button>}
           </div>
+          {!space.private && (
+            <div className="auth-switch-space">
+              Not {space.label.toLowerCase()}?{" "}
+              {PUBLIC_SPACES.filter((option) => option.role !== space.role).map((option) => (
+                <Link key={option.role} to={option.loginPath}>{option.label}</Link>
+              ))}
+              {" · "}<Link to="/">Home</Link>
+            </div>
+          )}
           <div className="auth-bottom-note">By continuing, you agree to our <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</div>
         </div>
-        <div className="auth-page-footer">PlacePrep AI <span>·</span> Make your next move a good one.</div>
+        <div className="auth-page-footer">{PRODUCT_NAME} <span>·</span> Make your next move a good one.</div>
       </section>
     </main>
   );

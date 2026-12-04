@@ -8,7 +8,7 @@ type EvaluatedQuestion = { questionId: string; question: string; score: number; 
 type InterviewSession = { session: { id: string; status: string }; currentQuestion: { id: string; question: string; position: number } | null; answers: Array<{ questionId: string; question: string; answer: string; answeredAt: string }> };
 type InterviewReport = { report: { overall_score: number; rubric: { modelVersion: string; questions: EvaluatedQuestion[] }; strengths: string[]; improvements: string[]; shortlist_recommendation: 'Likely' | 'Borderline' | 'Unlikely' } };
 
-type Props = { accessToken: string };
+type Props = { accessToken: string; onEngagement?: (payload: unknown) => void };
 
 const interviewKinds: Array<{ value: InterviewKind; label: string; description: string }> = [
   { value: 'technical', label: 'Technical', description: 'Reason through role-specific concepts and tradeoffs.' },

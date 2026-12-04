@@ -30,7 +30,7 @@ type Question = { id: string; question_type: string; topic: string; difficulty: 
 
 type Tab = 'overview' | 'users' | 'settings' | 'catalog' | 'verification' | 'audit';
 
-const ROLES = ['candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'] as const;
+const ROLES = ['candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'] as const;
 const WEIGHT_KEYS = ['resume', 'roleFit', 'assessments', 'interviews', 'profile'] as const;
 
 export default function AdminWorkspace({ accessToken }: { accessToken: string }) {

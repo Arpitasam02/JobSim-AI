@@ -241,7 +241,7 @@ export default function MentorWorkspace({ accessToken }: { accessToken: string }
                   </button>
                 ))}
               </div>
-            ) : <p className="resume-empty">No mentees assigned yet. An administrator or placement officer assigns mentees to you.</p>}
+            ) : <p className="resume-empty">No mentees assigned yet. An administrator or the placement team assigns mentees to you.</p>}
           </section>
 
           <section className="panel">

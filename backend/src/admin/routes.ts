@@ -19,7 +19,7 @@ const pageQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
 }).strict();
 
-const roleSlugSchema = z.enum(['candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin']);
+const roleSlugSchema = z.enum(['candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin']);
 
 const settingsSchema = z.object({
   settings: z.array(z.object({

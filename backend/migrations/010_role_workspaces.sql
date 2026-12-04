@@ -8,7 +8,7 @@
 -- ---------------------------------------------------------------------------
 
 -- An officer administers one or more institutions. A user may hold the
--- placement_officer role but see nothing until they are given a scope here.
+-- placement_team role but see nothing until they are given a scope here.
 CREATE TABLE IF NOT EXISTS institution_officers (
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   institution_id uuid NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,

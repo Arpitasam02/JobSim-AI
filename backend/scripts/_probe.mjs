@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+﻿import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import pg from 'pg';
 import { postgresConnectionOptions } from '../src/postgres-connection.mjs';
@@ -12,11 +12,11 @@ try {
   console.log('institution rows:', inst.rowCount);
   if (inst.rowCount) {
     const institutionId = inst.rows[0].id;
-    const officer = await client.query("SELECT id FROM users WHERE email = 'placement_officer.1@example.test'");
-    console.log('officer rows:', officer.rowCount);
-    if (officer.rowCount) {
-      await client.query('INSERT INTO institution_officers (user_id, institution_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [officer.rows[0].id, institutionId]);
-      console.log('inserted institution_officers OK');
+    const placement = await client.query("SELECT id FROM users WHERE email = 'placement_team.1@example.test'");
+    console.log('placement rows:', placement.rowCount);
+    if (placement.rowCount) {
+      await client.query('INSERT INTO placement_institutions (user_id, institution_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [placement.rows[0].id, institutionId]);
+      console.log('inserted placement_institutions OK');
     }
     const cands = await client.query("SELECT id FROM users WHERE email LIKE 'candidate.%' ORDER BY email LIMIT 4");
     const mentors = await client.query("SELECT id FROM users WHERE email LIKE 'mentor.%' ORDER BY email LIMIT 2");
@@ -26,7 +26,7 @@ try {
         await client.query(
           `INSERT INTO mentor_assignments (mentor_id, candidate_id, assigned_by, focus)
            VALUES ($1,$2,$3,'Resume and interview readiness') ON CONFLICT DO NOTHING`,
-          [mentor.id, cand.id, officer.rows[0]?.id ?? null],
+          [mentor.id, cand.id, placement.rows[0]?.id ?? null],
         );
       }
     }
@@ -43,7 +43,7 @@ try {
       await client.query(
         `INSERT INTO placement_drives (institution_id, job_id, created_by, title, status, minimum_cgpa)
          VALUES ($1,$2,$3,'Campus drive','open',6.5) ON CONFLICT (institution_id, job_id) DO NOTHING`,
-        [institutionId, job.rows[0].id, officer.rows[0]?.id ?? null],
+        [institutionId, job.rows[0].id, placement.rows[0]?.id ?? null],
       );
       console.log('placement_drives OK');
     }

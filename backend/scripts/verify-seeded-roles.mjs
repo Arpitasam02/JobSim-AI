@@ -168,32 +168,32 @@ for (const job of recruiterJobs.jobs ?? []) {
 }
 assert('recruiter sees at least one applicant', sawApplicant);
 
-// --- Placement officer ------------------------------------------------------
-console.log('\n[placement_officer] institutions, dashboard, students, drives, assignments, outcomes');
-const officerToken = await login('placement_officer.1@example.test');
-const institutions = await call('GET', '/api/v1/officer/institutions', officerToken);
-assert('officer institution scope', institutions.institutions?.length > 0);
-const officerDashboard = await call('GET', '/api/v1/officer/dashboard', officerToken);
-assert('officer dashboard totals', officerDashboard.totals?.students >= 9, JSON.stringify(officerDashboard.totals));
-assert('officer readiness funnel populated', officerDashboard.readiness?.length > 0);
-assert('officer weakest topics populated', officerDashboard.weakestTopics?.length > 0, JSON.stringify(officerDashboard.weakestTopics));
-assert('officer departments populated', officerDashboard.departments?.length > 0);
-const batches = await call('GET', '/api/v1/officer/batches', officerToken);
-assert('officer batches listed', batches.batches?.length > 0);
-const students = await call('GET', '/api/v1/officer/students', officerToken);
-assert('officer students listed with scores', students.pagination?.total >= 9 && students.students?.some((student) => student.resumeScore !== null));
-const drives = await call('GET', '/api/v1/officer/drives', officerToken);
-assert('officer drives listed', (drives.drives ?? []).length > 0);
-const assignments = await call('GET', '/api/v1/officer/assignments', officerToken);
-assert('officer assignments listed', (assignments.assignments ?? []).length > 0);
-const outcomes = await call('GET', '/api/v1/officer/outcomes', officerToken);
-assert('officer outcomes listed', (outcomes.outcomes ?? []).length > 0 && outcomes.summary?.length > 0);
+// --- Placement team ------------------------------------------------------
+console.log('\n[placement_team] institutions, dashboard, students, drives, assignments, outcomes');
+const placementToken = await login('placement_team.1@example.test');
+const institutions = await call('GET', '/api/v1/placement/institutions', placementToken);
+assert('placement institution scope', institutions.institutions?.length > 0);
+const placementDashboard = await call('GET', '/api/v1/placement/dashboard', placementToken);
+assert('placement dashboard totals', placementDashboard.totals?.students >= 9, JSON.stringify(placementDashboard.totals));
+assert('placement readiness funnel populated', placementDashboard.readiness?.length > 0);
+assert('placement weakest topics populated', placementDashboard.weakestTopics?.length > 0, JSON.stringify(placementDashboard.weakestTopics));
+assert('placement departments populated', placementDashboard.departments?.length > 0);
+const batches = await call('GET', '/api/v1/placement/batches', placementToken);
+assert('placement batches listed', batches.batches?.length > 0);
+const students = await call('GET', '/api/v1/placement/students', placementToken);
+assert('placement students listed with scores', students.pagination?.total >= 9 && students.students?.some((student) => student.resumeScore !== null));
+const drives = await call('GET', '/api/v1/placement/drives', placementToken);
+assert('placement drives listed', (drives.drives ?? []).length > 0);
+const assignments = await call('GET', '/api/v1/placement/assignments', placementToken);
+assert('placement assignments listed', (assignments.assignments ?? []).length > 0);
+const outcomes = await call('GET', '/api/v1/placement/outcomes', placementToken);
+assert('placement outcomes listed', (outcomes.outcomes ?? []).length > 0 && outcomes.summary?.length > 0);
 // Re-assigning must not error (notification dedupe covers repeat inserts).
 const firstStudent = students.students?.[0];
-const testsForOfficer = await call('GET', '/api/v1/tests', officerToken);
-if (firstStudent && testsForOfficer.tests?.length) {
-  await call('POST', '/api/v1/officer/assignments', officerToken, { assessmentId: testsForOfficer.tests[0].id, candidateIds: [firstStudent.id] }, [201]);
-  await call('POST', '/api/v1/officer/assignments', officerToken, { assessmentId: testsForOfficer.tests[0].id, candidateIds: [firstStudent.id] }, [201]);
+const testsForPlacement = await call('GET', '/api/v1/tests', placementToken);
+if (firstStudent && testsForPlacement.tests?.length) {
+  await call('POST', '/api/v1/placement/assignments', placementToken, { assessmentId: testsForPlacement.tests[0].id, candidateIds: [firstStudent.id] }, [201]);
+  await call('POST', '/api/v1/placement/assignments', placementToken, { assessmentId: testsForPlacement.tests[0].id, candidateIds: [firstStudent.id] }, [201]);
 }
 
 // --- Mentor -----------------------------------------------------------------
@@ -220,7 +220,7 @@ if (mentorInterviews.interviews?.length) {
 console.log('\n[super_admin] analytics, users, settings, catalog, moderation, verification, audit');
 const adminToken = await login('super_admin.1@example.test');
 const analytics = await call('GET', '/api/v1/admin/analytics', adminToken);
-assert('analytics users by role covers all five roles', ['candidate', 'recruiter', 'placement_officer', 'mentor', 'super_admin'].every((slug) => analytics.usersByRole?.some((row) => row.slug === slug)), JSON.stringify(analytics.usersByRole));
+assert('analytics users by role covers all five roles', ['candidate', 'recruiter', 'placement_team', 'mentor', 'super_admin'].every((slug) => analytics.usersByRole?.some((row) => row.slug === slug)), JSON.stringify(analytics.usersByRole));
 assert('analytics funnel has offers/attempts', analytics.funnel?.find((stage) => stage.stage === 'Test attempted')?.count > 0);
 assert('analytics activity non-zero', analytics.activity?.month > 0, JSON.stringify(analytics.activity));
 assert('analytics health counts', analytics.health?.open_jobs > 0 && analytics.health?.questions > 0, JSON.stringify(analytics.health));
@@ -245,8 +245,8 @@ assert('audit log populated', auditLogs.pagination?.total > 0);
 // --- Cross-role isolation ---------------------------------------------------
 console.log('\n[isolation] scopes stay separate');
 await call('GET', '/api/v1/admin/users', candidateToken, undefined, [403]);
-await call('GET', '/api/v1/officer/dashboard', mentorToken, undefined, [403]);
-await call('GET', '/api/v1/mentor/mentees', officerToken, undefined, [403]);
+await call('GET', '/api/v1/placement/dashboard', mentorToken, undefined, [403]);
+await call('GET', '/api/v1/mentor/mentees', placementToken, undefined, [403]);
 
 server.close();
 await unlockSeedWorkspace(lockClient);

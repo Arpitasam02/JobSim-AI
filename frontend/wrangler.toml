@@ -1,0 +1,34 @@
+# Cloudflare Pages
+# Serving-only settings for the Vite app in /frontend.
+# Deploy this file by setting Pages → Build → "Root directory (advanced)" = frontend
+# and "Build output directory" = dist.
+
+framework = null
+build_command = "npm run build"
+output_directory = "dist"
+
+[build.environment]
+NODE_VERSION = "20"
+
+# SPA fallback: every unknown path must return index.html, otherwise a refresh
+# on /dashboard or /recruiter/jobs answers 404.
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200
+
+[[headers]]
+for = "/*"
+  [headers.values]
+  X-Content-Type-Options = "nosniff"
+  Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+for = "/assets/*"
+  [headers.values]
+  Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+for = "/index.html"
+  [headers.values]
+  Cache-Control = "no-cache"

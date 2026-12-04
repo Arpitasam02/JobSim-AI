@@ -54,7 +54,7 @@ function MetricCard({ label, value, detail, icon: Icon }: { label: string; value
   );
 }
 
-export default function OfficerWorkspace({ accessToken }: { accessToken: string }) {
+export default function PlacementWorkspace({ accessToken }: { accessToken: string }) {
   const [tab, setTab] = useState<Tab>('overview');
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -80,11 +80,11 @@ export default function OfficerWorkspace({ accessToken }: { accessToken: string 
     setError('');
     try {
       const [dashboardResult, batchResult, studentResult, driveResult, assignmentResult] = await Promise.all([
-        apiRequest<Dashboard>('/api/v1/officer/dashboard', accessToken),
-        apiRequest<{ batches: Batch[] }>('/api/v1/officer/batches', accessToken),
-        apiRequest<{ students: Student[] }>('/api/v1/officer/students', accessToken),
-        apiRequest<{ drives: Drive[] }>('/api/v1/officer/drives', accessToken),
-        apiRequest<{ assignments: Assignment[] }>('/api/v1/officer/assignments', accessToken),
+        apiRequest<Dashboard>('/api/v1/placement/dashboard', accessToken),
+        apiRequest<{ batches: Batch[] }>('/api/v1/placement/batches', accessToken),
+        apiRequest<{ students: Student[] }>('/api/v1/placement/students', accessToken),
+        apiRequest<{ drives: Drive[] }>('/api/v1/placement/drives', accessToken),
+        apiRequest<{ assignments: Assignment[] }>('/api/v1/placement/assignments', accessToken),
       ]);
       setDashboard(dashboardResult);
       setBatches(batchResult.batches ?? []);
@@ -103,7 +103,7 @@ export default function OfficerWorkspace({ accessToken }: { accessToken: string 
     let active = true;
     (async () => {
       try {
-        const result = await apiRequest<{ institutions: Institution[] }>('/api/v1/officer/institutions', accessToken);
+        const result = await apiRequest<{ institutions: Institution[] }>('/api/v1/placement/institutions', accessToken);
         if (active) setInstitutions(result.institutions ?? []);
       } catch {
         if (active) setInstitutions([]);
@@ -120,7 +120,7 @@ export default function OfficerWorkspace({ accessToken }: { accessToken: string 
     setBusy(true);
     setError('');
     try {
-      await apiRequest('/api/v1/officer/batches', accessToken, {
+      await apiRequest('/api/v1/placement/batches', accessToken, {
         method: 'POST',
         body: JSON.stringify({
           institutionId: institutions[0].id,
@@ -176,7 +176,7 @@ export default function OfficerWorkspace({ accessToken }: { accessToken: string 
     setImportResult(null);
     try {
       const result = await apiRequest<{ counts: { imported: number; skipped: number } }>(
-        '/api/v1/officer/students/import', accessToken,
+        '/api/v1/placement/students/import', accessToken,
         { method: 'POST', body: JSON.stringify({ batchId: importBatchId, students: parsedImport.students }) },
       );
       setImportResult(result.counts);
