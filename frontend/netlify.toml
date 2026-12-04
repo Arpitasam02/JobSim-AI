@@ -11,10 +11,12 @@
   NODE_VERSION = "20"
 
 # 1) API bridge: the SPA calls relative /api/v1/... paths
-#    (frontend/src/shared/client.ts). Replace the host with your API domain.
+#    (frontend/src/shared/client.ts). This proxy is load-bearing: the refresh
+#    cookie is SameSite=Strict; Path=/api/v1/auth, so a direct cross-site call
+#    to Render would drop it on every refresh.
 [[redirects]]
   from   = "/api/*"
-  to     = "https://api.example.com/api/:splat"
+  to     = "https://jobsim-api.onrender.com/api/:splat"
   status = 200
 
 # 2) SPA fallback: refresh on /recruiter/jobs must return index.html, not 404.
