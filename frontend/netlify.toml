@@ -1,10 +1,10 @@
 [build]
-  # No base: Netlify runs install + the build command from the REPO ROOT
-  # (package-lock.json lives only at the root). The root `npm run build`
-  # builds the frontend and backend workspaces; only dist/ is deployed.
-  command = "npm run build"
-  # Paths here are relative to the repo root, i.e. the build output at
-  # frontend/dist. Set the same value in Netlify: Publish directory = frontend/dist.
+  # No base: Netlify installs and runs the build command from the REPO ROOT
+  # (package-lock.json only exists there). In the Netlify UI set
+  # Package directory = frontend so this file is found, and leave Base blank.
+  command = "npm run build --workspace @placeprep/frontend"
+  # Paths here are relative to the BASE directory (repo root), so the build
+  # output at frontend/dist. Netlify UI: Publish directory = frontend/dist.
   publish = "frontend/dist"
 
 [build.environment]
