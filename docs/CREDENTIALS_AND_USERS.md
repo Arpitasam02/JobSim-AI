@@ -38,9 +38,11 @@ The login page also links **Forgot password?** and **Create account**.
 > `/admin/login`. The API it calls is set by `frontend/netlify.toml`
 > (`/api/*` → `https://jobsim-api.onrender.com`).
 >
-> Self-registration is **not usable in production yet**: there is no mail adapter,
-> so a new account can never receive its verification token. Use the seeded
-> accounts below.
+> Self-registration is **hidden** while the deployment has no email provider
+> (`GET /api/v1/auth/capabilities` → `signupEnabled:false`): the login page then
+> lists the sample accounts below instead of "Create account". Set
+> `RESEND_API_KEY` + `MAIL_FROM` on the API to enable real signup and password
+> reset.
 
 ---
 

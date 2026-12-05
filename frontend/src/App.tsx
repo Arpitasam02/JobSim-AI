@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { SessionUser } from './shared/session';
 import { setAccessToken, setUnauthorizedHandler } from './shared/client';
-import { DEFAULT_SPACE, ROLE_SPACES, spaceForRole } from './shared/roles';
+import { DEFAULT_SPACE, PUBLIC_SPACES, ROLE_SPACES, spaceForRole } from './shared/roles';
 import { SpaceLayout } from './shared/guards';
 import LandingPage from './auth/LandingPage';
 import AuthPage from './auth/AuthPage';
@@ -172,6 +172,18 @@ export default function App() {
       <Route
         path="/register"
         element={<Navigate replace to={session ? signedInTarget : '/candidate/login?mode=register'} />}
+      />
+
+      {/* Email links land on their own URLs, exactly as the API builds them
+          (auth/mail.ts: /login/verify-email?token=…, /login/reset-password?token=…).
+          They must not be signed in, so the token is the whole credential. */}
+      <Route
+        path="/login/verify-email"
+        element={<AuthPage onAuthenticated={handleAuthenticated} space={PUBLIC_SPACES[0]} />}
+      />
+      <Route
+        path="/login/reset-password"
+        element={<AuthPage onAuthenticated={handleAuthenticated} space={PUBLIC_SPACES[0]} />}
       />
 
       {/* One sign-in page per workspace. /admin/login is the only admin entry.

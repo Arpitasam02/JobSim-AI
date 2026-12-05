@@ -16,8 +16,10 @@ type AuthResponse = {
   message?: string;
   accessToken?: string;
   user?: SessionUser;
-  developmentVerificationToken?: string;
-  developmentResetToken?: string;
+  /** Present only when the deployment has no mail provider. */
+  verificationLink?: string;
+  verificationRequired?: boolean;
+  resetLinkSent?: boolean;
   requestId?: string;
 };
 
@@ -44,6 +46,16 @@ async function readJsonResponse<T>(response: Response, fallback: T): Promise<T> 
 }
 
 const passwordRequirement = 'Use at least 8 characters, including uppercase, lowercase, a number, and a symbol.';
+
+/** Seeded demo logins, offered only when this deployment cannot send email. */
+const DEMO_PASSWORD = 'PlacePrep-Dev-2026!';
+const DEMO_ACCOUNTS = [
+  { role: 'candidate', email: 'candidate.1@example.test' },
+  { role: 'recruiter', email: 'recruiter.1@example.test' },
+  { role: 'placement_team', email: 'placement_team.1@example.test' },
+  { role: 'mentor', email: 'mentor.1@example.test' },
+  { role: 'super_admin', email: 'super_admin.1@example.test' },
+];
 
 function appendRequestId(message: string, requestId?: string) {
   return requestId ? `${message} (Request ID: ${requestId})` : message;
@@ -129,7 +141,12 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const nextPath = searchParams.get('next');
-  const [mode, setMode] = useState<AuthMode>(() => (searchParams.get('mode') === 'register' ? 'register' : 'login'));
+  const [mode, setMode] = useState<AuthMode>(() => {
+    if (searchParams.get('mode') === 'register') return 'register';
+    // A reset link opens the "choose a new password" form directly.
+    if (window.location.pathname.endsWith('/reset-password')) return 'reset';
+    return 'login';
+  });
   const [name, setName] = useState('');
   const [email, setEmail] = useState(() => localStorage.getItem('placeprep_last_email') ?? '');
   const [password, setPassword] = useState('');
@@ -141,6 +158,30 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [passwordResetSignal, setPasswordResetSignal] = useState(0);
+  // Optimistically true: until GET /capabilities answers, keep the familiar UI.
+  // It flips to false only when the API says it cannot deliver verification mail.
+  const [signupEnabled, setSignupEnabled] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/v1/auth/capabilities')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { signupEnabled?: boolean } | null) => {
+        if (!cancelled && body && typeof body.signupEnabled === 'boolean') setSignupEnabled(body.signupEnabled);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  // A token in the URL is a one-shot credential. It is read into state once on
+  // first render; the effect above handles it being present on arrival.
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('token');
+    if (token) {
+      if (window.location.pathname.endsWith('/reset-password')) setResetToken(token);
+      else setVerificationToken(token);
+    }
+  }, []);
 
   async function request(path: string, payload: object): Promise<AuthResponse> {
     const response = await fetch(`/api/v1/auth/${path}`, {
@@ -176,12 +217,18 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
         navigate(postLoginTarget(nextPath, space.home), { replace: true });
       } else if (mode === 'register') {
         const body = await request('register', { name, email, password, role });
-        if (body.developmentVerificationToken) setVerificationToken(body.developmentVerificationToken);
         setNotice(body.message ?? 'Account created. Check your email to verify it.');
+        // No mail provider: show the verification step inline instead of
+        // leaving the visitor waiting for an email that will never arrive.
+        if (body.verificationLink) {
+          const token = new URL(body.verificationLink).searchParams.get('token') ?? '';
+          if (token) setVerificationToken(token);
+        }
       } else if (mode === 'forgot') {
         const body = await request('forgot', { email });
-        if (body.developmentResetToken) setResetToken(body.developmentResetToken);
-        setNotice(body.message ?? 'If the account exists, reset instructions are on the way.');
+        setNotice(body.resetLinkSent
+          ? (body.message ?? 'If the account exists, reset instructions are on the way.')
+          : 'Password reset is unavailable on this deployment because email delivery is not configured. Ask an administrator to reset the password.');
       } else {
         const body = await request('reset', { token: resetToken, password });
         setNotice(body.message ?? 'Password updated. Sign in with your new password.');
@@ -275,7 +322,7 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
             <div className="verification-panel">
               <span className="verification-icon"><ShieldCheck size={19} /></span>
               <strong>Verify your email</strong>
-              <p>Local development verification is ready. In production, this step is delivered by email.</p>
+              <p>This deployment cannot send email yet, so confirm the address now to finish setting up your account.</p>
               <button className="auth-submit" disabled={busy} onClick={verifyDevelopmentEmail} type="button">
                 {busy ? <LoaderCircle className="spinner" size={17} /> : null} Verify email <ArrowRight size={16} />
               </button>
@@ -308,7 +355,7 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
                 />
               )}
               {mode === 'login' && <label className="remember-control"><input checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} type="checkbox" /><span>Keep me signed in</span></label>}
-              {mode === 'forgot' && resetToken && <div className="auth-notice" role="status">A development reset token is ready. Paste it into the reset form to continue.</div>}
+              {mode === 'forgot' && <div className="auth-notice" role="status">Password reset needs a working email provider. Until one is configured, an administrator must reset the password for you.</div>}
               <button className="auth-submit" disabled={busy} type="submit">
                 {busy ? <LoaderCircle className="spinner" size={17} /> : null}
                 {mode === 'login' ? 'Sign in' : mode === 'register' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : 'Update password'}
@@ -317,10 +364,22 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
             </form>
           )}
 
+          {!signupEnabled && mode === 'login' && (
+            <div className="demo-accounts" role="note">
+              <strong>Sample accounts</strong>
+              {DEMO_ACCOUNTS.map((account) => (
+                <button key={account.role} onClick={() => { setEmail(account.email); setPassword(DEMO_PASSWORD); setError(''); setNotice(`Filled in ${account.role}. Press Sign in.`); }} type="button">
+                  {account.role} — {account.email}
+                </button>
+              ))}
+              <p>Password <code>{DEMO_PASSWORD}</code>. Click a row to fill the form.</p>
+            </div>
+          )}
+
           <div className="auth-links">
-            {mode === 'login' && <><button onClick={() => { setMode('forgot'); setError(''); setNotice(''); }} type="button">Forgot password?</button><span>New here? <button className="auth-link-strong" onClick={() => { setMode('register'); setError(''); setNotice(''); }} type="button">Create account</button></span></>}
+            {mode === 'login' && <><button onClick={() => { setMode('forgot'); setError(''); setNotice(''); }} type="button">Forgot password?</button>{signupEnabled ? <span>New here? <button className="auth-link-strong" onClick={() => { setMode('register'); setError(''); setNotice(''); }} type="button">Create account</button></span> : <span>Demo deployment — sign in with one of the sample accounts below.</span>}</>}
             {mode === 'register' && <span>Already have an account? <button className="auth-link-strong" onClick={() => { setMode('login'); setError(''); setNotice(''); }} type="button">Sign in</button></span>}
-            {(mode === 'forgot' || mode === 'reset') && <button onClick={() => { setMode(mode === 'forgot' && resetToken ? 'reset' : 'login'); setError(''); setNotice(''); }} type="button">{mode === 'forgot' && resetToken ? 'Continue to reset' : 'Back to sign in'}</button>}
+            {(mode === 'forgot' || mode === 'reset') && <button onClick={() => { setMode('login'); setError(''); setNotice(''); }} type="button">Back to sign in</button>}
           </div>
           {!space.private && (
             <div className="auth-switch-space">

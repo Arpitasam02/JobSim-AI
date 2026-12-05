@@ -146,7 +146,10 @@ Environment variables (exact names from `backend/src/config.ts`):
 | `JWT_ACCESS_SECRET` | ≥ 32 random chars, not starting with `local-` | `config.ts` throws otherwise |
 | `FRONTEND_URL` | `https://placenprep.netlify.app` | **CORS allow-list** (`app.ts` line 40) |
 | `AI_SERVICE_URL` | `https://jobsim-ai.onrender.com` | resume parsing, email generator, admin health |
-| `CLAMAV_HOST` | *(leave unset)* | `src/files/malware.ts` throws `ScannerUnavailableError` on every upload in production — unset = uploads return 503, everything else works |
+| `CLAMAV_HOST` | *(optional)* | a clamd daemon on port 3310; unset = uploads are accepted unscanned |
+| `REQUIRE_MALWARE_SCAN` | `false` | `true` refuses unscanned uploads, and then `CLAMAV_HOST` is mandatory (the API will not boot without it) |
+| `RESUME_STORAGE` | `database` | keeps resume bytes in Postgres so they survive a redeploy; `disk` writes `uploads/resumes` |
+| `RESEND_API_KEY` + `MAIL_FROM` | *(optional)* | email provider; unset = signup link returned inline and reset disabled |
 | `DB_CONNECTION_TIMEOUT_MS` | `15000` | cold-start tolerance |
 | `API_PORT` | `10000` on Render | listen port — `server.ts` uses `environment.API_PORT` only |
 | `REDIS_URL` | optional | cache/rate-limit; app degrades without it |
@@ -175,9 +178,11 @@ Use the provider's **direct** endpoint for this and its **pooled** endpoint for
 the runtime `DATABASE_URL`, and keep `DATABASE_URL_TEST` on a separate database
 entirely (see `docs/DATABASE_DEPLOY.md`).
 
-**Uploads**: `backend/src/resumes/routes.ts` writes resume files to
-`uploads/resumes/` on local disk — put that on a persistent volume
-(Render disk / Fly volume) or uploads vanish on redeploy.
+**Uploads**: the bytes go into `resume_versions.file_bytes` (migration 018), in
+the same transaction as the row, so a resume survives a redeploy with no paid
+disk or bucket. Set `RESUME_STORAGE=disk` only on a host with a persistent
+volume. Extract: `GET /resumes/:id` reads the metadata; the parsed content is
+what the UI renders, so the bytes are the original document for download.
 
 ### 2.4 AI service → its own host
 
@@ -369,9 +374,16 @@ app they are not optional — the API container has no localhost Postgres.
 ## 5. Known gaps to close before public launch
 
 - `SameSite=None` change only if you choose §2.2(b) (API called cross-site directly).
-- A malware scanner (`CLAMAV_HOST`) is mandatory in production uploads.
-- Resume files need persistent storage or S3-compatible storage before relying
-  on them across deploys.
+- A malware scanner (`CLAMAV_HOST`) is optional. Without one, uploads are
+  accepted and recorded as unscanned; `REQUIRE_MALWARE_SCAN=true` is the
+  fail-closed mode for a deployment that must not accept unscanned files.
+- Resume files live in Postgres (`RESUME_STORAGE=database`), so they survive a
+  redeploy without a persistent disk.
+- **Email**: with no provider (`RESEND_API_KEY` + `MAIL_FROM`) the API runs in
+  no-email mode — signup returns its verification link inline and
+  `GET /api/v1/auth/capabilities` reports `signupEnabled:false`, which makes the
+  login page hide "Create account" and show the sample accounts instead. Set
+  both to enable real signup and password reset.
 - Netlify's **Visitor access** must be set to **Public**. Password protection
   answers every request with a 401 login redirect — including `/api/*` — so the
   SPA never reaches the API.

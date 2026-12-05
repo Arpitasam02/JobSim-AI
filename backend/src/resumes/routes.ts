@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { raw, Router } from 'express';
 import type { RequestHandler, Response } from 'express';
@@ -7,6 +6,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { environment } from '../config.js';
 import { MalwareDetectedError, ScannerUnavailableError, scanUpload } from '../files/malware.js';
+import { deleteResumeFile, saveResumeFile } from '../files/resume-storage.js';
 import { requireAuthentication, requireRoles } from '../auth/middleware.js';
 import { analyzeResume, type ParsedResume } from './analyzer.js';
 
@@ -155,12 +155,9 @@ export function createResumeRouter(pool: Pool, accessSecret: string) {
     if (duplicate.rowCount) return sendError(response, 409, 'DUPLICATE_RESUME', 'This exact resume version has already been uploaded.');
 
     const storageKey = `${randomUUID()}${isPdf ? '.pdf' : '.docx'}`;
-    const uploadDirectory = path.resolve(process.cwd(), 'uploads', 'resumes');
-    const storagePath = path.join(uploadDirectory, storageKey);
     const client = await pool.connect();
+    let createdVersionId: string | null = null;
     try {
-      await mkdir(uploadDirectory, { recursive: true });
-      await writeFile(storagePath, request.body, { flag: 'wx', mode: 0o600 });
       await client.query('BEGIN');
       await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [ownerId]);
       const existingResume = await client.query(
@@ -189,17 +186,22 @@ export function createResumeRouter(pool: Pool, accessSecret: string) {
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
         [resumeId, versionNumber, storageKey, filename, contentType, request.body.length, sha256, JSON.stringify(parsedResume), parseStatus],
       );
+      createdVersionId = version.rows[0].id as string;
+      // Bytes land in the same transaction as the row, so a failure cannot
+      // leave an orphaned file or a version pointing at nothing.
+      await saveResumeFile(client, createdVersionId, storageKey, request.body);
       await client.query('COMMIT');
       response.status(201).json({
         resumeId,
-        versionId: version.rows[0].id,
+        versionId: createdVersionId,
         version: versionNumber,
         parsedData: parsedResume,
         limitedAnalysis: limitedAnalysis || parseStatus === 'failed',
+        scanStatus,
       });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
-      await rm(storagePath, { force: true });
+      if (createdVersionId) await deleteResumeFile(client, storageKey, createdVersionId);
       next(error);
     } finally {
       client.release();

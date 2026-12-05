@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { rm } from 'node:fs/promises';
-import path from 'node:path';
+import { rm as removeFile } from 'node:fs/promises';
 import { Router } from 'express';
 import type { Request, RequestHandler, Response } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { environment } from '../config.js';
+import { environment, mailConfigured } from '../config.js';
+import { appLink, deliver, resetEmail, verificationEmail } from './mail.js';
+import { resumeFilePath } from '../files/resume-storage.js';
 import { requireAuthentication, requireRoles } from './middleware.js';
 import { createAccessToken, createOpaqueToken, hashToken, passwordMeetsPolicy } from './tokens.js';
 
@@ -93,6 +94,28 @@ async function createActionToken(client: PoolClient, userId: string, purpose: 'v
 
 export function createAuthRouter(pool: Pool, accessSecret: string) {
   const router = Router();
+
+  /**
+   * Capabilities the SPA needs at render time. `signupEnabled` is false when
+   * this deployment cannot deliver a verification email: with no mail provider
+   * the API returns the link inline, which works but is not something to offer
+   * to the public. The UI hides "Create account" instead of letting a visitor
+   * create an account they cannot complete.
+   */
+  router.get('/capabilities', (_request, response) => {
+    response.json({
+      signupEnabled: mailConfigured,
+      emailDelivery: mailConfigured,
+      passwordResetEnabled: mailConfigured,
+      demoAccounts: mailConfigured ? [] : [
+        { role: 'candidate', email: 'candidate.1@example.test' },
+        { role: 'recruiter', email: 'recruiter.1@example.test' },
+        { role: 'placement_team', email: 'placement_team.1@example.test' },
+        { role: 'mentor', email: 'mentor.1@example.test' },
+        { role: 'super_admin', email: 'super_admin.1@example.test' },
+      ],
+    });
+  });
   const authenticate = requireAuthentication(pool, accessSecret);
 
   router.post('/register', asyncHandler(async (request, response, next) => {
@@ -127,9 +150,20 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
       const verificationToken = await createActionToken(client, userId, 'verify_email', 24);
       await client.query('COMMIT');
 
+      // With a provider configured the token only travels by email. Without one
+      // there is no way for the user to receive it, so return it and let the
+      // first sign-in through — otherwise the account is unreachable forever.
+      const verifyLink = appLink('/login/verify-email', { token: verificationToken });
+      const delivery = mailConfigured
+        ? await deliver({ ...verificationEmail(parsed.data.name, verifyLink), to: email })
+        : { delivered: false as const, reason: 'not_configured' };
+
       response.status(201).json({
-        message: 'Account created. Verify your email before signing in.',
-        ...(environment.NODE_ENV === 'development' ? { developmentVerificationToken: verificationToken } : {}),
+        message: delivery.delivered
+          ? 'Account created. Check your email to verify it.'
+          : 'Account created. Email delivery is not configured on this deployment, so verify now with the link below.',
+        verificationRequired: delivery.delivered,
+        ...(delivery.delivered ? {} : { verificationLink: verifyLink }),
       });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
@@ -192,7 +226,9 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
         }
         return sendError(response, 401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
       }
-      if (!user.email_verified_at) return sendError(response, 403, 'EMAIL_NOT_VERIFIED', 'Verify your email before signing in.');
+      // Unverified accounts are refused only when verification is enforceable,
+      // i.e. mail is configured. Otherwise nobody could ever verify them.
+      if (!user.email_verified_at && mailConfigured) return sendError(response, 403, 'EMAIL_NOT_VERIFIED', 'Verify your email before signing in.');
 
       const maxAgeSeconds = parsed.data.rememberMe ? 30 * 24 * 60 * 60 : 24 * 60 * 60;
       const refreshToken = createRefreshToken();
@@ -300,16 +336,22 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const user = await client.query('SELECT id FROM users WHERE email = $1 AND deleted_at IS NULL', [parsed.data.email.toLowerCase()]);
-      let developmentResetToken: string | undefined;
+      const user = await client.query('SELECT id, name, email FROM users WHERE email = $1 AND deleted_at IS NULL', [parsed.data.email.toLowerCase()]);
+      let resetLinkSent = false;
       if (user.rowCount) {
         await client.query("UPDATE account_action_tokens SET used_at = now() WHERE user_id = $1 AND purpose = 'reset_password' AND used_at IS NULL", [user.rows[0].id]);
-        developmentResetToken = await createActionToken(client, user.rows[0].id, 'reset_password', 1);
+        const resetToken = await createActionToken(client, user.rows[0].id, 'reset_password', 1);
+        if (mailConfigured) {
+          const delivery = await deliver({ ...resetEmail(appLink('/login/reset-password', { token: resetToken })), to: user.rows[0].email });
+          resetLinkSent = delivery.delivered;
+        }
       }
       await client.query('COMMIT');
+      // Same response whether or not the address exists, so this cannot be used
+      // to discover which emails have accounts.
       response.json({
         message: 'If an account exists for that email, password reset instructions will be sent.',
-        ...(environment.NODE_ENV === 'development' && developmentResetToken ? { developmentResetToken } : {}),
+        resetLinkSent,
       });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
@@ -551,7 +593,9 @@ export function createAuthRouter(pool: Pool, accessSecret: string) {
         [userId, `deleted-${userId}@deleted.invalid`, await bcrypt.hash(createOpaqueToken(), 12)],
       );
       await client.query('COMMIT');
-      await Promise.all(resumeFiles.rows.map((row) => rm(path.join(process.cwd(), 'uploads', 'resumes', path.basename(row.storage_key)), { force: true }).catch(() => {})));
+      // 'database' rows are gone with the resumes DELETE above; only a disk-mode
+      // deployment leaves files behind, and those are best-effort cleanups.
+      await Promise.all(resumeFiles.rows.map((row) => removeFile(resumeFilePath(row.storage_key), { force: true }).catch(() => {})));
       clearRefreshCookie(response);
       response.status(204).end();
     } catch (error) {

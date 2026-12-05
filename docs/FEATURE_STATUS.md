@@ -166,12 +166,18 @@ the mobile drawer: **120/120 checks passed** (`.qa/routing/verify-2026-12-04.txt
    Render/Railway → AI service on Render/Fly → Netlify with `frontend/netlify.toml`
    (`docs/DEPLOYMENT.md`). Live deployment: `https://placenprep.netlify.app` →
    `https://jobsim-api.onrender.com` → `https://jobsim-ai.onrender.com`.
-2. **Production env on the API**: `CLAMAV_HOST` (uploads throw without it),
-   `NODE_ENV=production`, real `JWT_ACCESS_SECRET`, `FRONTEND_URL` = the Netlify URL,
-   `API_PORT=10000` (a literal: Render's env-var editor does not expand `$PORT`,
-   and 10000 is Render's default web-service port).
-3. **Mail adapter** for verification / password reset / invitations.
-4. **Persistent file storage** for resumes (local disk is wiped on redeploy).
+2. **Production env on the API**: `NODE_ENV=production`, real
+   `JWT_ACCESS_SECRET`, `FRONTEND_URL` = the Netlify URL, `API_PORT=10000` (a
+   literal: Render's env-var editor does not expand `$PORT`, and 10000 is
+   Render's default web-service port). `CLAMAV_HOST` is optional; uploads are
+   accepted unscanned unless `REQUIRE_MALWARE_SCAN=true`.
+3. ~~Mail adapter for verification / password reset~~ — **done**: `auth/mail.ts`
+   (Resend). Without `RESEND_API_KEY`+`MAIL_FROM` the API returns the
+   verification link inline and reports `signupEnabled:false`, so the login page
+   hides "Create account" and shows the sample accounts.
+4. ~~Persistent file storage for resumes~~ — **done**: migration 018 stores the
+   bytes in `resume_versions.file_bytes` (`RESUME_STORAGE=database`), so uploads
+   survive a redeploy with no disk or bucket.
 5. **Test suites** against `placeprep_test`, including regression tests for the
    mobile-navigation fix and the routing map (`/…/overview` gone, `?next=` honoured,
    wrong space refused). The browser walk-through used for this update lives in
