@@ -32,8 +32,15 @@ PostgreSQL 16 (`postgresql-x64-16`, port 5432), API on `:4000`, web on `:5173`.
 Candidates can self-register at **`/register`** (linked from the landing page).
 The login page also links **Forgot password?** and **Create account**.
 
-> Sign-in URL for a deployed build is `https://<your-netlify-site>/`. The API it
-> calls is set by `frontend/netlify.toml` (`/api/*` → your API domain).
+> **Deployed build**: `https://placenprep.netlify.app`. The landing page there has
+> no per-role cards — *Get started* opens a dialog, so type the role URL directly:
+> `/candidate/login`, `/recruiter/login`, `/placement/login`, `/mentor/login`,
+> `/admin/login`. The API it calls is set by `frontend/netlify.toml`
+> (`/api/*` → `https://jobsim-api.onrender.com`).
+>
+> Self-registration is **not usable in production yet**: there is no mail adapter,
+> so a new account can never receive its verification token. Use the seeded
+> accounts below.
 
 ---
 

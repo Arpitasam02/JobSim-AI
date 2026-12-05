@@ -164,7 +164,8 @@ the mobile drawer: **120/120 checks passed** (`.qa/routing/verify-2026-12-04.txt
 
 1. **Deploy**: hosted Postgres (Neon/Supabase) → `db:migrate` + `db:seed` → API on
    Render/Railway → AI service on Render/Fly → Netlify with `frontend/netlify.toml`
-   (`docs/DEPLOYMENT.md`). Replace `https://api.example.com` everywhere.
+   (`docs/DEPLOYMENT.md`). Live deployment: `https://placenprep.netlify.app` →
+   `https://jobsim-api.onrender.com` → `https://jobsim-ai.onrender.com`.
 2. **Production env on the API**: `CLAMAV_HOST` (uploads throw without it),
    `NODE_ENV=production`, real `JWT_ACCESS_SECRET`, `FRONTEND_URL` = the Netlify URL,
    `API_PORT=10000` (a literal: Render's env-var editor does not expand `$PORT`,

@@ -98,10 +98,10 @@ cookie stay first-party. That is the simplest correct production topology.
 
 ```mermaid
 flowchart LR
-  B[Browser] -->|"https://app.example.com"| N["Netlify CDN<br/>frontend/dist"]
-  N -->|"/api/* 200 rewrite"| F["https://api.example.com<br/>Express API"]
+  B[Browser] -->|"https://placenprep.netlify.app"| N["Netlify CDN<br/>frontend/dist"]
+  N -->|"/api/* 200 rewrite"| F["https://jobsim-api.onrender.com<br/>Express API"]
   F --> P[("PostgreSQL 16<br/>Neon / RDS / Railway")]
-  F -->|"AI_SERVICE_URL"| A["https://ai.example.com<br/>FastAPI"]
+  F -->|"AI_SERVICE_URL"| A["https://jobsim-ai.onrender.com<br/>FastAPI"]
   A --> T["PDF/DOCX parsing + OCR"]
 ```
 
@@ -118,7 +118,8 @@ Three deployable pieces, three domains:
 
 `frontend/src/shared/client.ts` calls `fetch(path)` with a **relative** path
 (`/api/v1/...`) and `credentials: 'include'`. So the frontend cannot call
-`api.example.com` directly — the browser would send `https://app.example.com/api/...`.
+`jobsim-api.onrender.com` directly — the browser would send
+`https://placenprep.netlify.app/api/...`.
 
 Two supported ways to bridge that:
 
@@ -143,17 +144,23 @@ Environment variables (exact names from `backend/src/config.ts`):
 | `NODE_ENV` | `production` | turns on `Secure` cookie, strict JWT check, SSL |
 | `DATABASE_URL` | `postgresql://…?sslmode=require` | hosted Postgres |
 | `JWT_ACCESS_SECRET` | ≥ 32 random chars, not starting with `local-` | `config.ts` throws otherwise |
-| `FRONTEND_URL` | `https://app.example.com` | **CORS allow-list** (`app.ts` line 39) |
-| `AI_SERVICE_URL` | `https://ai.example.com` | resume parsing, email generator, admin health |
-| `CLAMAV_HOST` | scanner host | **required in production**: `src/files/malware.ts` throws `ScannerUnavailableError` on every upload if unset |
+| `FRONTEND_URL` | `https://placenprep.netlify.app` | **CORS allow-list** (`app.ts` line 40) |
+| `AI_SERVICE_URL` | `https://jobsim-ai.onrender.com` | resume parsing, email generator, admin health |
+| `CLAMAV_HOST` | *(leave unset)* | `src/files/malware.ts` throws `ScannerUnavailableError` on every upload in production — unset = uploads return 503, everything else works |
 | `DB_CONNECTION_TIMEOUT_MS` | `15000` | cold-start tolerance |
-| `API_PORT` | `4000` | listen port — `server.ts` uses `environment.API_PORT` only |
+| `API_PORT` | `10000` on Render | listen port — `server.ts` uses `environment.API_PORT` only |
 | `REDIS_URL` | optional | cache/rate-limit; app degrades without it |
 
 Start command: `npm run build --workspace @placeprep/backend` then
 `node backend/dist/server.js` (root directory = repo root). `server.ts` binds
-`environment.API_PORT`, **not** `PORT` — so on Render/Railway set
-`API_PORT=$PORT`, or the health check will hit the wrong port.
+`environment.API_PORT`, **not** `PORT` — so set `API_PORT` to a **literal** port
+number. Render's env-var editor does not expand `$PORT`, so use `10000`
+(Render's default web-service port), not `API_PORT=$PORT`.
+
+**Docker on Render**: Root Directory = `backend`, Dockerfile Path =
+`./Dockerfile`. Do **not** use Root Directory = repo root with
+`backend/Dockerfile` — the build context is the root, so `COPY src ./src` looks
+for `src/` at the repo root and fails.
 
 **Migrations and seed on the host** — run once, from a shell in the service (or
 locally with the production `DATABASE_URL`):
@@ -175,7 +182,9 @@ entirely (see `docs/DATABASE_DEPLOY.md`).
 ### 2.4 AI service → its own host
 
 Python 3.11 as a Web Service (Render/Railway/Fly; the repo already has
-`ai-service/Dockerfile`, which installs Tesseract):
+`ai-service/Dockerfile`, which installs Tesseract). On Render: Root Directory =
+`ai-service`, Dockerfile Path = `./Dockerfile`, Docker Command empty — the
+Dockerfile starts uvicorn on `${PORT:-8000}`, and Render passes `PORT=10000`.
 
 ```bash
 pip install -r requirements.txt
@@ -195,16 +204,18 @@ the SPA fallback:
 
 ```toml
 [build]
-  base    = "frontend"
-  command = "npm run build"
-  publish = "dist"
+  # No base: Netlify runs install + build from the REPO ROOT (the only place a
+  # package-lock.json exists). Set Package directory = frontend in the UI so
+  # Netlify finds this file; paths below are relative to the base (repo root).
+  command = "npm run build --workspace @placeprep/frontend"
+  publish = "frontend/dist"
 
 [build.environment]
   NODE_VERSION = "20"
 
 [[redirects]]          # API bridge (§2.2a)
   from = "/api/*"
-  to   = "https://api.example.com/api/:splat"
+  to   = "https://jobsim-api.onrender.com/api/:splat"
   status = 200
 
 [[redirects]]          # SPA fallback — refresh on /recruiter/jobs must not 404
@@ -213,13 +224,15 @@ the SPA fallback:
   status = 200
 ```
 
-**2. Replace `https://api.example.com`** with your real API domain in that file.
+**2. Replace `https://jobsim-api.onrender.com`** with your real API domain in
+that file. Keep it in the file, not in the Netlify UI: file-based redirects win,
+and a UI redirect is shadowed on the next push.
 
 **3. `frontend/.env.production`** — only needed for §2.2(b) (calling the API
 domain directly instead of proxying). Leave it out for the recommended setup:
 
 ```ini
-# VITE_API_BASE_URL=https://api.example.com
+# VITE_API_BASE_URL=https://jobsim-api.onrender.com
 ```
 
 **4. If you prefer Netlify's UI over the file** (Site configuration → Build &
@@ -227,25 +240,32 @@ deploy), use the same values:
 
 | Setting | Value |
 |---|---|
-| Base directory | `frontend` |
-| Build command | `npm run build` |
+| Base directory | *(blank — do not set it)* |
+| Package directory | `frontend` |
+| Build command | `npm run build --workspace @placeprep/frontend` |
 | Publish directory | `frontend/dist` |
 | Environment variable | `NODE_VERSION=20` |
 
-**5. Custom domain**: Site configuration → Domain management → add
-`app.example.com`, then set that same URL as the API's `FRONTEND_URL`.
+Setting Base to `frontend` fails with *"The npm ci command can only install
+with an existing package-lock.json"*: the lockfile lives only at the repo root.
+
+**5. Custom domain**: Site configuration → Domain management → add your domain,
+then set that same URL as the API's `FRONTEND_URL`. The current deployment uses
+`https://placenprep.netlify.app` (`placeprep.netlify.app` was unavailable).
 
 ### 2.6 Order of operations (first deploy)
 
 1. Create the Postgres database → run `db:migrate` + `db:seed` (§2.3).
-2. Deploy the AI service → note `https://ai.example.com`.
+2. Deploy the AI service → note `https://jobsim-ai.onrender.com`.
 3. Deploy the API with `DATABASE_URL`, `JWT_ACCESS_SECRET`, `AI_SERVICE_URL`,
-   `CLAMAV_HOST`, `FRONTEND_URL=https://app.example.com` → check
-   `https://api.example.com/api/v1/health` returns `{"status":"ok"}`.
-4. Deploy the frontend to Netlify with `frontend/netlify.toml` → open the site,
-   sign in as `candidate.1@example.test`.
+   `FRONTEND_URL=https://placenprep.netlify.app`, `API_PORT=10000` → check
+   `https://jobsim-api.onrender.com/api/v1/health` returns `{"status":"ok"}`.
+4. Deploy the frontend to Netlify (pick the `frontend` app, Base blank, Package
+   directory `frontend`, Publish `frontend/dist`) → open the site, sign in as
+   `candidate.1@example.test`.
 5. Smoke test: login, refresh the page (session restores from the cookie),
-   upload a PDF resume (proves Netlify → API → AI service), open Explore Jobs.
+   `GET /api/v1/health` through the Netlify domain (proves the proxy), open
+   Explore Jobs. Resume upload returns 503 until `CLAMAV_HOST` is set.
 
 ### 2.7 Netlify caveats specific to this codebase
 
@@ -328,7 +348,7 @@ app they are not optional — the API container has no localhost Postgres.
 3. Put the **pooled** URL in the API host's env as `DATABASE_URL`, plus
    `NODE_ENV=production` (enables `ssl: { rejectUnauthorized: true }` in
    `db.ts`) and `DB_CONNECTION_TIMEOUT_MS=15000` for cold starts.
-4. Confirm from the API: `GET https://api.example.com/api/v1/health` must return
+4. Confirm from the API: `GET https://jobsim-api.onrender.com/api/v1/health` must return
    `{"status":"ok","database":"connected"}`.
 5. Keep a **separate** test database for CI (`DATABASE_URL_TEST`); never point it
    at production — the code rejects a test URL equal to `DATABASE_URL`.
@@ -352,7 +372,10 @@ app they are not optional — the API container has no localhost Postgres.
 - A malware scanner (`CLAMAV_HOST`) is mandatory in production uploads.
 - Resume files need persistent storage or S3-compatible storage before relying
   on them across deploys.
-- `FRONTEND_URL` in `app.ts` is a single origin — for a second frontend domain
-  serve Tesseract); pods there need outbound internet to `api.example.com`.
+- Netlify's **Visitor access** must be set to **Public**. Password protection
+  answers every request with a 401 login redirect — including `/api/*` — so the
+  SPA never reaches the API.
 - `FRONTEND_URL` in `app.ts` is a single origin — for a second frontend domain
   (e.g. preview deploys), CORS must become a list.
+- The AI service must be reachable from the API host's outbound network (it needs
+  Tesseract, and the API calls it over the internet via `AI_SERVICE_URL`).
