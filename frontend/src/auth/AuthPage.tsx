@@ -47,16 +47,6 @@ async function readJsonResponse<T>(response: Response, fallback: T): Promise<T> 
 
 const passwordRequirement = 'Use at least 8 characters, including uppercase, lowercase, a number, and a symbol.';
 
-/** Seeded demo logins, offered only when this deployment cannot send email. */
-const DEMO_PASSWORD = 'PlacePrep-Dev-2026!';
-const DEMO_ACCOUNTS = [
-  { role: 'candidate', email: 'candidate.1@example.test' },
-  { role: 'recruiter', email: 'recruiter.1@example.test' },
-  { role: 'placement_team', email: 'placement_team.1@example.test' },
-  { role: 'mentor', email: 'mentor.1@example.test' },
-  { role: 'super_admin', email: 'super_admin.1@example.test' },
-];
-
 function appendRequestId(message: string, requestId?: string) {
   return requestId ? `${message} (Request ID: ${requestId})` : message;
 }
@@ -158,20 +148,6 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [passwordResetSignal, setPasswordResetSignal] = useState(0);
-  // Optimistically true: until GET /capabilities answers, keep the familiar UI.
-  // It flips to false only when the API says it cannot deliver verification mail.
-  const [signupEnabled, setSignupEnabled] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/v1/auth/capabilities')
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { signupEnabled?: boolean } | null) => {
-        if (!cancelled && body && typeof body.signupEnabled === 'boolean') setSignupEnabled(body.signupEnabled);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
 
   // A token in the URL is a one-shot credential. It is read into state once on
   // first render; the effect above handles it being present on arrival.
@@ -364,7 +340,12 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
             </form>
           )}
           <div className="auth-links">
-            {mode === 'login' && <><button onClick={() => { setMode('forgot'); setError(''); setNotice(''); }} type="button">Forgot password?</button><span>New here? <button className="auth-link-strong" onClick={() => { setMode('register'); setError(''); setNotice(''); }} type="button">Create account</button></span>}</>}
+            {mode === 'login' && (
+              <>
+                <button onClick={() => { setMode('forgot'); setError(''); setNotice(''); }} type="button">Forgot password?</button>
+                <span>New here? <button className="auth-link-strong" onClick={() => { setMode('register'); setError(''); setNotice(''); }} type="button">Create account</button></span>
+              </>
+            )}
             {mode === 'register' && <span>Already have an account? <button className="auth-link-strong" onClick={() => { setMode('login'); setError(''); setNotice(''); }} type="button">Sign in</button></span>}
             {(mode === 'forgot' || mode === 'reset') && <button onClick={() => { setMode('login'); setError(''); setNotice(''); }} type="button">Back to sign in</button>}
           </div>
