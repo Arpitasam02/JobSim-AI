@@ -58,40 +58,6 @@ def call_groq(messages: list[dict]) -> str | None:
     return None
 
 
-def build_email_prompt(req: EmailGenerateRequest) -> str:
-    skills_str = ", ".join(req.skills[:12]) or "various technical skills"
-    projects_str = "; ".join(req.projects[:3]) or "several academic and personal projects"
-    experience_str = req.experience[0] if req.experience else ""
-    match_skills = [s for s in req.requiredSkills if s.lower() in skills_str.lower()][:5]
-    match_str = ", ".join(match_skills) if match_skills else skills_str.split(",")[0].strip()
-
-    type_label = "cold email" if req.type == "cold_email" else "cover letter"
-
-    prompt = f"""You are writing {type_label} for a job application.
-
-Candidate: {req.candidateName}
-Job Title: {req.jobTitle}
-Company: {req.companyName}
-Description: {req.jobDescription}
-Required Skills: {', '.join(req.requiredSkills) if req.requiredSkills else 'none'}
-Candidate Skills: {skills_str}
-Projects: {projects_str}
-Experience: {experience_str}
-Education: {req.education}
-
-Write a professional {type_label} that:
-- Expresses strong interest in the {req.jobTitle} position at {req.companyName}
-- Highlights the candidate's background in {skills_str}
-- Mentions key projects ({projects_str}) and experience ({experience_str or 'none'})
-- Connects the candidate's skills ({match_str or skills_str}) to the role requirements
-- Includes a call to action (requesting a call or interview)
-- Is concise (under 250 words)
-- Does NOT fabricate any experience or skills
-
-Return ONLY the email body text, starting with "Dear Hiring Team" or "Dear {req.companyName} Hiring Team", and nothing else."""
-    return prompt
-
-
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 EMAIL_PATTERN = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.IGNORECASE)
 PHONE_PATTERN = re.compile(r"(?:\+?\d[\d\s().-]{7,}\d)")
@@ -236,6 +202,40 @@ class EmailGenerateRequest(BaseModel):
     jobDescription: str = ""
     requiredSkills: list[str] = []
     type: str = "cover_letter"
+
+
+def build_email_prompt(req: EmailGenerateRequest) -> str:
+    skills_str = ", ".join(req.skills[:12]) or "various technical skills"
+    projects_str = "; ".join(req.projects[:3]) or "several academic and personal projects"
+    experience_str = req.experience[0] if req.experience else ""
+    match_skills = [s for s in req.requiredSkills if s.lower() in skills_str.lower()][:5]
+    match_str = ", ".join(match_skills) if match_skills else skills_str.split(",")[0].strip()
+
+    type_label = "cold email" if req.type == "cold_email" else "cover letter"
+
+    prompt = f"""You are writing {type_label} for a job application.
+
+Candidate: {req.candidateName}
+Job Title: {req.jobTitle}
+Company: {req.companyName}
+Description: {req.jobDescription}
+Required Skills: {', '.join(req.requiredSkills) if req.requiredSkills else 'none'}
+Candidate Skills: {skills_str}
+Projects: {projects_str}
+Experience: {experience_str}
+Education: {req.education}
+
+Write a professional {type_label} that:
+- Expresses strong interest in the {req.jobTitle} position at {req.companyName}
+- Highlights the candidate's background in {skills_str}
+- Mentions key projects ({projects_str}) and experience ({experience_str or 'none'})
+- Connects the candidate's skills ({match_str or skills_str}) to the role requirements
+- Includes a call to action (requesting a call or interview)
+- Is concise (under 250 words)
+- Does NOT fabricate any experience or skills
+
+Return ONLY the email body text, starting with "Dear Hiring Team" or "Dear {req.companyName} Hiring Team", and nothing else."""
+    return prompt
 
 
 def build_email_text(req: EmailGenerateRequest) -> str:
