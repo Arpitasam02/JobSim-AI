@@ -1,0 +1,12 @@
+1)i want while login process after once it is done with input the information should stay so that it will be easy to user to direct login 
+2) always keep the resume health and role fit data analyst to be zero until the user enters his/ her resume and then according to it give numbers 
+3)and there should be every kind of field for jobs so that every field of user can apply in it 
+4) according to the job the user applying prepare that type of questions and there should be level based questions 
+5)and if you are doing it for computer science engineering so keep a programming questions from basic to advanced level even include DSA questions
+6)in mock interview  and role fit and skills gaps and skill roadmap its showing n unexpected error occurred so resolve it
+7) in explore jobs give option of every company that is open for taking freshers and experienced  and now it is showing same an unexpected error occurred.
+8) and keep streak of the user and everytime encourage them that they complete that days task and excitement so that they feel excited for next day work / task 
+9)keep a AI assistant so that if a user is facing any issue with something he/she should get assisted by it 
+10) and voice search or voice input so it will easy for the user to explain the AI assistant 
+11) show more options in role matches ( choose a role match)  and skill roadmaps 
+12) make the background look attractive and make the font size big so that a normal person can see with zooming the screen

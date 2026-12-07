@@ -1,0 +1,10 @@
+logins (all use PlacePrep-Dev-2026! ):
+
+placenprep.netlify.app
+
+Candidate : candidate.1@example.test
+Recruiter : recruiter.1@example.test
+Placement : placement_team.1@example.test
+Mentor    : mentor.1@example.test
+
+placenprep.netlify.app/admin/login : super_admin.1@example.test

@@ -1,0 +1,14 @@
+continue what you were doing by followng the mentioned things : 
+
+remove the create account option for all as anyone can create admin,recruiter,mentor, placementteam, so it is bad, instead, there is only create for candidate but everything is request based, for getting the mentor assigned, to contact placement team, to let the recruiters know and send a request to admin, from the candidate login. But all other basic, normal things of a candidate should be present for all users. 
+let admin/mentor/placement team directly login and show their respective UI.
+and recruiter can create account and request information from admin for access of candidates and communication with the placement team. 
+placement should allow mentors creations and all CRUD operations for candidates and mentors. And also allocate candidates to mentors and group of candidates to a mentor
+Mentors should be able to see and work with only assigned candidtes and no one else.
+placement team can allow new recruiters to see and post jobs or whatever they are doing and everything else and also they can do other things which are needed also.
+recruiters can only see an empty dashboard with a post job requirement option after login instead of everything, because they need to communicate with the placement team before having any access, so they will post a job and if they want to see the candidates and allot interviews and do all other things, they need to see the profiles of candidates which will be given access by admin and placement team.
+so all of these users communicate with each other in a way that is seaming less for all and there is STRICTLY no easy data sharing or visibility without proper access for all. make sure you implement that also. 
+
+But the candidate can see all jobs posted by all recruiters and apply to those and same application info can be seen by mentors(show just the title,date&time and other small info, not full applied information about the applied job by candidate, coz full info is only seen by recruiters) and recruiters for who has applied and their full application info.
+
+And if you have anythiing more to add to this, feel free to add those features also and remember to mention everything ini the implementation status file.

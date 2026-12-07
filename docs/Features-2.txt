@@ -1,0 +1,10 @@
+There is no navigation present for any link inside the candidate url.
+
+and also tell me how to login to other users. 
+where are the credentials for those users. 
+where can i check the database values.
+how to create more types of users.
+for all these create a file mentioning all these details.
+also create 5 more files which are going to tell me about each feature for every user, like every clickable link and available feature and total in-detail go-through of the application for all users in those files. 
+
+and maintain a status file for these features also and i have not yet uploaded to this project to live currently running on local only, so once we are done and clear with all features, i can deploy to live. 

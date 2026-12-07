@@ -1,7 +1,9 @@
 import asyncio
 import hashlib
+import json
 import os
 import re
+import urllib.request
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 
@@ -19,6 +21,75 @@ app = FastAPI(
     version="0.1.0",
     description="Service boundary for resume parsing, explainable scoring, and AI adapters.",
 )
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+
+
+def groq_configured() -> bool:
+    return bool(GROQ_API_KEY)
+
+
+def call_groq(messages: list[dict]) -> str | None:
+    if not GROQ_API_KEY:
+        return None
+    try:
+        payload = json.dumps({
+            "model": GROQ_MODEL,
+            "messages": messages,
+            "temperature": 0.7,
+            "stream": False,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            GROQ_API_URL,
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {GROQ_API_KEY}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read())
+        if data.get("choices") and data["choices"][0].get("message"):
+            return data["choices"][0]["message"]["content"]
+    except Exception:
+        pass
+    return None
+
+
+def build_email_prompt(req: EmailGenerateRequest) -> str:
+    skills_str = ", ".join(req.skills[:12]) or "various technical skills"
+    projects_str = "; ".join(req.projects[:3]) or "several academic and personal projects"
+    experience_str = req.experience[0] if req.experience else ""
+    match_skills = [s for s in req.requiredSkills if s.lower() in skills_str.lower()][:5]
+    match_str = ", ".join(match_skills) if match_skills else skills_str.split(",")[0].strip()
+
+    type_label = "cold email" if req.type == "cold_email" else "cover letter"
+
+    prompt = f"""You are writing {type_label} for a job application.
+
+Candidate: {req.candidateName}
+Job Title: {req.jobTitle}
+Company: {req.companyName}
+Description: {req.jobDescription}
+Required Skills: {', '.join(req.requiredSkills) if req.requiredSkills else 'none'}
+Candidate Skills: {skills_str}
+Projects: {projects_str}
+Experience: {experience_str}
+Education: {req.education}
+
+Write a professional {type_label} that:
+- Expresses strong interest in the {req.jobTitle} position at {req.companyName}
+- Highlights the candidate's background in {skills_str}
+- Mentions key projects ({projects_str}) and experience ({experience_str or 'none'})
+- Connects the candidate's skills ({match_str or skills_str}) to the role requirements
+- Includes a call to action (requesting a call or interview)
+- Is concise (under 250 words)
+- Does NOT fabricate any experience or skills
+
+Return ONLY the email body text, starting with "Dear Hiring Team" or "Dear {req.companyName} Hiring Team", and nothing else."""
+    return prompt
 
 
 MAX_RESUME_BYTES = 5 * 1024 * 1024
@@ -215,6 +286,13 @@ def health() -> dict[str, str]:
 @app.post("/email/generate", tags=["email"])
 async def generate_email(req: EmailGenerateRequest) -> StreamingResponse:
     text = build_email_text(req)
+    if groq_configured():
+        groq_text = call_groq([
+            {"role": "system", "content": "You write application emails for job seekers."},
+            {"role": "user", "content": build_email_prompt(req)},
+        ])
+        if groq_text and groq_text.strip():
+            text = groq_text.strip()
 
     async def stream():
         for char in text:

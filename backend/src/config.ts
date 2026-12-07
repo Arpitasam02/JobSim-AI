@@ -36,6 +36,9 @@ const environmentSchema = z.object({
   // allows an unverified first sign-in, so a new account is never locked out.
   RESEND_API_KEY: z.string().trim().optional(),
   MAIL_FROM: z.string().trim().optional(),
+
+  // Groq (Grok) AI API key for generative features
+  GROQ_API_KEY: z.string().trim().optional(),
 });
 
 export const environment = environmentSchema.parse(process.env);

@@ -1,0 +1,15 @@
+instead of keeping all the UI of different user changing with the login, we should be creating a landing page which shows the catalogue and each user can choose their respective login button, except the admin as they will be going to /admin/login : to login.
+
+And the navigation thing which I said earlier was actually related to api-endpoints, for all users there is no previous page option and url is always same and just changing the UI upon clicking the buttons in the UI. Implement that url changing and going back and forth and a Error page showing wrong path back to homepage of that user, like after login wherever we lands for each user, mention that as a re-directing link in the error page. 
+
+And create all those separate api-endpoints for all users and their spaces and UI.
+
+And change the 	placement_officer one to placement_team (in the entire project).
+
+Create a plan file now and mention all in it and update according to which is done and which is pending.
+
+/admin
+/mentor
+/recruiter 
+/candidate
+/placement (for placement team)

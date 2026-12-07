@@ -363,21 +363,8 @@ export default function AuthPage({ onAuthenticated, space }: AuthPageProps & { s
               </button>
             </form>
           )}
-
-          {!signupEnabled && mode === 'login' && (
-            <div className="demo-accounts" role="note">
-              <strong>Sample accounts</strong>
-              {DEMO_ACCOUNTS.map((account) => (
-                <button key={account.role} onClick={() => { setEmail(account.email); setPassword(DEMO_PASSWORD); setError(''); setNotice(`Filled in ${account.role}. Press Sign in.`); }} type="button">
-                  {account.role} — {account.email}
-                </button>
-              ))}
-              <p>Password <code>{DEMO_PASSWORD}</code>. Click a row to fill the form.</p>
-            </div>
-          )}
-
           <div className="auth-links">
-            {mode === 'login' && <><button onClick={() => { setMode('forgot'); setError(''); setNotice(''); }} type="button">Forgot password?</button>{signupEnabled ? <span>New here? <button className="auth-link-strong" onClick={() => { setMode('register'); setError(''); setNotice(''); }} type="button">Create account</button></span> : <span>Demo deployment — sign in with one of the sample accounts below.</span>}</>}
+            {mode === 'login' && <><button onClick={() => { setMode('forgot'); setError(''); setNotice(''); }} type="button">Forgot password?</button><span>New here? <button className="auth-link-strong" onClick={() => { setMode('register'); setError(''); setNotice(''); }} type="button">Create account</button></span>}</>}
             {mode === 'register' && <span>Already have an account? <button className="auth-link-strong" onClick={() => { setMode('login'); setError(''); setNotice(''); }} type="button">Sign in</button></span>}
             {(mode === 'forgot' || mode === 'reset') && <button onClick={() => { setMode('login'); setError(''); setNotice(''); }} type="button">Back to sign in</button>}
           </div>
