@@ -1,5 +1,4 @@
 [build]
-  base = ".."
   command = "npm run build --workspace @placeprep/frontend"
   # Paths relative to BASE (repo root): build output is frontend/dist.
   publish = "frontend/dist"
