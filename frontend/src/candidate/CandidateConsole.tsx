@@ -84,7 +84,7 @@ export default function CandidateConsole({ user, accessToken, onSignOut }: { use
   const screens: Array<{ key: string; element: React.ReactNode }> = [
     { key: 'Overview', element: <CandidateOverview accessToken={accessToken} onEngagement={(data) => setEngagement(data as Engagement)} onNavigate={setActive} user={user} /> },
     { key: 'My resume', element: <ResumeWorkspace accessToken={accessToken} onEngagement={handleEngagement} /> },
-    { key: 'Role matches', element: <RoleWorkspace accessToken={accessToken} onEngagement={handleEngagement} view="roles" /> },
+    { key: 'Role matches', element: <RoleWorkspace accessToken={accessToken} onEngagement={handleEngagement} view="roles" onNavigate={() => setActive('Skill roadmap')} /> },
     { key: 'Skill roadmap', element: <RoleWorkspace accessToken={accessToken} onEngagement={handleEngagement} view="roadmap" /> },
     { key: 'Mock tests', element: <AssessmentWorkspace accessToken={accessToken} onEngagement={handleEngagement} /> },
     { key: 'Mock interviews', element: <InterviewWorkspace accessToken={accessToken} onEngagement={handleEngagement} /> },
